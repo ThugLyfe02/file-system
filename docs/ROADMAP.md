@@ -1,0 +1,35 @@
+# Delivery roadmap
+
+The first pull request is intentionally a local, runnable kernel with no paid provider dependency. It implements the fundamental data and control planes rather than claiming to recreate a mature deployed enterprise platform.
+
+## Phase 1: foundation (initial pull request)
+- Versioned logical memory and tenant-scoped permissions.
+- Quarantine and independent review.
+- Lexical context and bitemporal structured fact resolution.
+- Trust calculation, allowlisted local calls, quotas and idempotency.
+- Durable DAG, lease fencing, bounded attempts.
+- Event chain, authenticated checkpoints and memory integrity checks.
+- Local authenticated API and regression tests.
+
+## Phase 2: production storage and operational resilience
+- Migration framework, Postgres row-level security and independent tenant schemas.
+- Content-addressed object storage for large artifacts.
+- Projection replay with versioned events, restore drills and externally witnessed public-key checkpoints.
+- Expiration/deletion workflows, backups, legal holds, retention policy.
+- Bounded query plans, throughput tests and failure injection.
+
+## Phase 3: institutional intelligence
+- Hybrid semantic/lexical retrieval with calibrated reranking.
+- Evidence-linked graph traversal, typed relation schemas, source credibility and explicit contradiction handling.
+- Offline evaluation corpus, review feedback and controlled memory consolidation.
+- Read-only connector ingestion with consent, provenance and deletion synchronization.
+- Model provider adapters and context assembly with model-independent policy enforcement.
+
+## Phase 4: distributed agents and oversight
+- Worker execution sandbox, service-specific approvals, secret broker, verified connector adapters.
+- Distributed queue, renewal/heartbeat, reconciliation for interrupted dispatch, side-effect fencing.
+- Human workbench and operation approval queues; independent policy administration.
+- Evidence-backed assessment and governance-score calibration.
+- Tenant rollout, monitoring, recovery drills, security review and compliance mapping.
+
+Exit gates are evidence, not line count: repeatable tests, backup restoration, measured latency/throughput, explicit threat model closure, model evaluation and operational approval. No external action is enabled merely because a trust score is high.

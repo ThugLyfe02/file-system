@@ -1,3 +1,74 @@
 # File System
 
-A governed enterprise agent memory and execution research platform. Development begins on a review branch.
+A clean implementation of a governed enterprise agent memory and execution substrate. The initial release is a runnable, dependency-free Python reference platform, not a production SaaS or a full autonomous workforce.
+
+## Quick start
+
+Requires Python 3.11+ with SQLite JSON support. No model credentials or paid services are needed.
+
+```sh
+python -m file_system demo
+python -m unittest discover -s tests -v
+```
+
+The demo creates a temporary tenant, writes quarantined knowledge, obtains independent approval, compiles cited context, evaluates an agent, reserves a service budget, runs a local service through the gateway, completes a durable task, and verifies the resulting audit chain. It does not contact external systems.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    U[Authenticated client] --> A[Explicit HTTP API]
+    A --> P[Identity and operation policy]
+    P --> M[Versioned memory and review]
+    P --> W[Durable crew DAG]
+    P --> G[Service gateway]
+    M --> K[Evidence compiler and temporal facts]
+    W --> T[Trust assessment]
+    G --> T
+    G --> B[Atomic budgets and idempotency]
+    M --> S[(SQLite WAL)]
+    W --> S
+    T --> S
+    B --> S
+    S --> L[Hash-linked event evidence]
+    L --> C[Externally retained authenticated checkpoint]
+```
+
+- **Memory:** seven logical zones, tenant and crew authorization, optimistic concurrency, immutable versions, review, TTL, provenance.
+- **Intelligence:** scoped retrieval with exact revision references, bounded excerpts, temporal fact resolution and contradiction-aware abstention.
+- **Governance:** deny-by-default operation policy, independent assessment, trust bands, critical violation breaker.
+- **Gateway:** explicit service registry, role/crew permissions, recent trust check, atomic resource reservations, idempotency and conservative reconciliation.
+- **Workflow:** five functional crew namespaces, dependency DAG, worker leases, fencing tokens, bounded retries, failed-parent blocking.
+- **Audit:** hash-linked append-only database events, authenticated checkpoint verification, memory integrity verification.
+- **Interface:** loopback HTTP JSON API with server-side bearer identity mapping, local CLI demo.
+
+## Run the local API
+
+Create high-entropy random tokens offline. Store only SHA-256 token digests as keys in an identity configuration outside the repository. Each value has tenant, subject, role and crew. For local development only, for example generate a token and digest with Python's secrets and hashlib modules. Keep the plaintext token in a client secret store, never in the server config or Git.
+
+```json
+{
+  "<64 lowercase hex characters>": {
+    "tenant": "sandbox",
+    "subject": "operator",
+    "role": "admin",
+    "crew": "operate"
+  }
+}
+```
+
+```sh
+python -m file_system serve --database local.db --identities /path/to/local-identities.json
+```
+
+Send POST requests to localhost:8765 with Content-Type application/json and Authorization: Bearer TOKEN. No caller-provided identity overrides are accepted. See [API](docs/API.md) and [architecture](docs/ARCHITECTURE.md).
+
+## Boundaries
+
+- Trusted administrators, the process, database credentials and storage are inside the security boundary. SQLite is not a hostile multi-tenant isolation mechanism for users with raw database access.
+- A protected checkpoint must be retained independently; a local hash chain alone does not prove that its entire tail was not removed.
+- Review is explicit human/operator evidence, not proof of factual truth. Context is data; it must not be interpreted as privileged model instructions.
+- Trust metrics are provided by authorized assessors, not inferred automatically. Low trust blocks gateway execution; high trust never bypasses the service allowlist.
+- Local adapters only. No emails, financial orders, deployments or external writes are enabled. Remote exactly-once delivery is not promised.
+- No production authentication provider, TLS termination, encryption at rest, cluster failover, OS sandbox, regulatory certification or real model runtime is bundled.
+- See [threat model](docs/THREAT_MODEL.md) and [delivery roadmap](docs/ROADMAP.md).

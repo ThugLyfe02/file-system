@@ -1,0 +1,49 @@
+"""Local demo and HTTP service entry point."""
+import argparse
+import json
+import tempfile
+from pathlib import Path
+from .kernel import Kernel, Principal
+from .identity import TokenDirectory
+from .http_api import serve
+from .gateway import Gateway, local_services
+
+def demo():
+    with tempfile.TemporaryDirectory() as folder:
+        k = Kernel(Path(folder)/"demo.db")
+        admin = Principal("demo", "admin", "admin")
+        reviewer = Principal("demo", "reviewer", "reviewer")
+        agent = Principal("demo", "analyst", "agent", "analyze")
+        manager = Principal("demo", "manager", "orchestrator", "coordinate")
+        path = "/company/analyze/brief"
+        k.put(agent, path, "Enterprise renewal analysis: retain verified evidence.",
+              source="demo:brief", expected_version=0)
+        k.promote(reviewer, path, expected_version=1, reason="Reviewed demo content")
+        metrics = dict.fromkeys(("quality","reliability","efficiency","governance","collaboration"), 90)
+        k.assess(reviewer, agent.subject, metrics)
+        k.set_budget(admin, agent.subject, 10)
+        gateway = Gateway(k, local_services())
+        k.submit(manager, "analyze-renewal", "analyze", {"query": "renewal"})
+        task = k.claim(agent)
+        context = k.context(agent, task["payload"]["query"])
+        result = gateway.invoke(agent, "demo-call", "checksum", context)
+        k.complete(agent, task["task_id"], task["fence"], result)
+        print(json.dumps({"context": context, "trust": k.trust(agent), "call": result,
+                          "integrity": k.verify(admin)}, indent=2))
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("demo")
+    server = commands.add_parser("serve")
+    server.add_argument("--database", required=True)
+    server.add_argument("--identities", required=True)
+    server.add_argument("--port", type=int, default=8765)
+    args = parser.parse_args()
+    if args.command == "demo":
+        demo()
+    else:
+        serve(Kernel(args.database), TokenDirectory.load(args.identities), args.port)
+
+if __name__ == "__main__":
+    main()

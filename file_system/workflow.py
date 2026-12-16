@@ -1,0 +1,82 @@
+"""Durable DAG execution with expiring leases and fencing tokens."""
+import json
+from .policy import identifier, require, CREWS, Invalid, Conflict, Denied
+from .kernel import canonical, integer, bounded_text
+
+MAX_ATTEMPTS = 3
+
+def submit(kernel, p, task_id, crew, payload, dependencies):
+    require(p, "orchestrator", "admin")
+    identifier(task_id)
+    if crew not in CREWS:
+        raise Invalid("unknown crew")
+    data = canonical(payload)
+    bounded_text(data, 32_000)
+    if not isinstance(dependencies, (tuple, list)) or len(dependencies) > 100:
+        raise Invalid("invalid dependencies")
+    dependencies = [identifier(d) for d in dependencies]
+    if task_id in dependencies or len(set(dependencies)) != len(dependencies):
+        raise Invalid("self or duplicate dependency")
+    with kernel.transaction() as db:
+        if db.execute("SELECT 1 FROM tasks WHERE tenant=? AND task_id=?", (p.tenant, task_id)).fetchone():
+            raise Conflict("task already exists")
+        for dep in dependencies:
+            if not db.execute("SELECT 1 FROM tasks WHERE tenant=? AND task_id=?", (p.tenant, dep)).fetchone():
+                raise Invalid("dependencies must already exist in tenant")
+        # Edges only point to previously existing tasks, so cycles cannot be introduced.
+        db.execute("INSERT INTO tasks(tenant,task_id,crew,payload,dependencies,state) VALUES(?,?,?,?,?,?)",
+                   (p.tenant, task_id, crew, data, canonical(dependencies), "queued"))
+        kernel._event(db, p, "task.submit", {"task_id": task_id, "crew": crew, "dependencies": dependencies})
+    return {"task_id": task_id, "state": "queued"}
+
+def claim(kernel, p, lease_seconds):
+    require(p, "agent")
+    integer(lease_seconds, 1, 3600)
+    with kernel.transaction() as db:
+        now = kernel.clock()
+        # Expired leases that exhausted their retry allowance are terminal.
+        expired = db.execute("SELECT task_id FROM tasks WHERE tenant=? AND state='running' AND lease_ns<=? AND attempts>=?",
+                             (p.tenant, now, MAX_ATTEMPTS)).fetchall()
+        for row in expired:
+            db.execute("UPDATE tasks SET state='failed',lease_ns=NULL WHERE tenant=? AND task_id=?",
+                       (p.tenant, row["task_id"]))
+            kernel._event(db, p, "task.exhausted", {"task_id": row["task_id"]})
+        rows = db.execute("SELECT * FROM tasks WHERE tenant=? AND crew=? AND (state='queued' OR (state='running' AND lease_ns<=?)) ORDER BY task_id",
+                          (p.tenant, p.crew, now)).fetchall()
+        for row in rows:
+            states = [db.execute("SELECT state FROM tasks WHERE tenant=? AND task_id=?", (p.tenant, d)).fetchone()["state"]
+                      for d in json.loads(row["dependencies"])]
+            if any(state in {"failed", "blocked"} for state in states):
+                db.execute("UPDATE tasks SET state='blocked' WHERE tenant=? AND task_id=?", (p.tenant, row["task_id"]))
+                kernel._event(db, p, "task.blocked", {"task_id": row["task_id"]})
+                continue
+            if not all(state == "complete" for state in states):
+                continue
+            fence = row["fence"]+1
+            lease = now+lease_seconds*10**9
+            db.execute("UPDATE tasks SET state='running', owner=?, fence=?, lease_ns=?,attempts=attempts+1 WHERE tenant=? AND task_id=?",
+                       (p.subject, fence, lease, p.tenant, row["task_id"]))
+            kernel._event(db, p, "task.claim", {"task_id": row["task_id"], "fence": fence, "lease_ns": lease})
+            return {"task_id": row["task_id"], "payload": json.loads(row["payload"]),
+                    "fence": fence, "lease_ns": lease}
+        return None
+
+def complete(kernel, p, task_id, fence, result, *, failed=False):
+    require(p, "agent")
+    identifier(task_id)
+    integer(fence, 1, 2**31-1)
+    if type(failed) is not bool:
+        raise Invalid("invalid failure flag")
+    data = bounded_text(canonical(result), 32_000)
+    with kernel.transaction() as db:
+        row = db.execute("SELECT * FROM tasks WHERE tenant=? AND task_id=?", (p.tenant, task_id)).fetchone()
+        if not row or row["owner"] != p.subject or row["crew"] != p.crew:
+            raise Denied("task inaccessible")
+        if row["state"] != "running" or row["fence"] != fence or row["lease_ns"] <= kernel.clock():
+            raise Conflict("stale task lease")
+        state = "failed" if failed else "complete"
+        db.execute("UPDATE tasks SET state=?,result=?,lease_ns=NULL WHERE tenant=? AND task_id=?",
+                   (state, data, p.tenant, task_id))
+        from .kernel import digest
+        kernel._event(db, p, "task.finish", {"task_id": task_id, "fence": fence, "state": state, "result_digest": digest(result)})
+        return {"task_id": task_id, "state": state}

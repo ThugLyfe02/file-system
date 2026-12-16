@@ -1,0 +1,97 @@
+"""Loopback-only reference HTTP API. Put behind an authenticated TLS ingress for deployments."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+from .policy import Denied, Invalid, Conflict, IntegrityError
+from .gateway import Gateway, local_services
+from .kernel import canonical
+
+MAX_REQUEST = 128_000
+
+def application(kernel, identities):
+    gateway = Gateway(kernel, local_services())
+    # No dynamic method names or caller-supplied principals.
+    routes = {
+        "/v1/memory/put": kernel.put, "/v1/memory/read": kernel.read,
+        "/v1/memory/promote": kernel.promote, "/v1/context": kernel.context, "/v1/facts/resolve": kernel.resolve_fact,
+        "/v1/trust/assess": kernel.assess, "/v1/trust/get": kernel.trust,
+        "/v1/budget/set": kernel.set_budget, "/v1/tasks/submit": kernel.submit,
+        "/v1/tasks/status": kernel.task_status, "/v1/tasks/claim": kernel.claim, "/v1/tasks/complete": kernel.complete,
+        "/v1/service/invoke": gateway.invoke, "/v1/service/reconcile": gateway.reconcile,
+        "/v1/audit/events": kernel.events, "/v1/audit/verify": kernel.verify,
+    }
+
+    class Handler(BaseHTTPRequestHandler):
+        def setup(self):
+            super().setup()
+            self.connection.settimeout(10)
+
+        def log_message(self, fmt, *args):
+            # Avoid exposing request paths or credentials in default access logs.
+            return
+
+        def respond(self, status, value):
+            body = canonical(value).encode()
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/health":
+                self.respond(200, {"status": "alive"})
+            else:
+                self.respond(404, {"error": "not_found"})
+
+        def do_POST(self):
+            try:
+                p = identities.authenticate(self.headers.get("Authorization"))
+            except Denied:
+                self.respond(401, {"error": "unauthenticated"})
+                return
+            try:
+                route = routes.get(self.path)
+                if route is None:
+                    self.respond(404, {"error": "not_found"})
+                    return
+                if self.headers.get("Transfer-Encoding"):
+                    raise Invalid("transfer encoding unsupported")
+                if self.headers.get_content_type() != "application/json":
+                    raise Invalid("JSON required")
+                size = int(self.headers.get("Content-Length", "-1"))
+                if not 0 <= size <= MAX_REQUEST:
+                    self.respond(413, {"error": "invalid_size"})
+                    return
+                def no_duplicates(pairs):
+                    result = {}
+                    for key, value in pairs:
+                        if key in result:
+                            raise Invalid("duplicate JSON key")
+                        result[key] = value
+                    return result
+                body = json.loads(self.rfile.read(size), object_pairs_hook=no_duplicates,
+                                  parse_constant=lambda v: (_ for _ in ()).throw(Invalid("non-finite number")))
+                if not isinstance(body, dict) or "p" in body:
+                    raise Invalid("invalid request object")
+                # Checkpoint verification accepts only local/offline key material.
+                if self.path == "/v1/audit/verify" and body:
+                    raise Invalid("checkpoint validation is local only")
+                self.respond(200, {"data": route(p, **body)})
+            except Denied:
+                self.respond(403, {"error": "forbidden"})
+            except Conflict:
+                self.respond(409, {"error": "conflict"})
+            except (Invalid, TypeError, ValueError, OverflowError):
+                self.respond(400, {"error": "invalid_request"})
+            except IntegrityError:
+                self.respond(500, {"error": "integrity_failure"})
+            except Exception:
+                self.respond(500, {"error": "internal_error"})
+    return Handler
+
+def serve(kernel, identities, port=8765):
+    server = ThreadingHTTPServer(("127.0.0.1", port), application(kernel, identities))
+    with server:
+        server.serve_forever()
