@@ -46,7 +46,7 @@ def claim(kernel, p, lease_seconds):
         for row in rows:
             states = [db.execute("SELECT state FROM tasks WHERE tenant=? AND task_id=?", (p.tenant, d)).fetchone()["state"]
                       for d in json.loads(row["dependencies"])]
-            if any(state in {"failed", "blocked"} for state in states):
+            if any(state in {"failed", "blocked", "canceled"} for state in states):
                 db.execute("UPDATE tasks SET state='blocked' WHERE tenant=? AND task_id=?", (p.tenant, row["task_id"]))
                 kernel._event(db, p, "task.blocked", {"task_id": row["task_id"]})
                 continue
@@ -80,3 +80,36 @@ def complete(kernel, p, task_id, fence, result, *, failed=False):
         from .kernel import digest
         kernel._event(db, p, "task.finish", {"task_id": task_id, "fence": fence, "state": state, "result_digest": digest(result)})
         return {"task_id": task_id, "state": state}
+
+def active_lease(kernel,db,p,task_id,fence):
+    identifier(task_id)
+    integer(fence,1,2**31-1)
+    row=db.execute("SELECT * FROM tasks WHERE tenant=? AND task_id=?",(p.tenant,task_id)).fetchone()
+    if not row or row["owner"]!=p.subject or row["crew"]!=p.crew:
+        raise Denied("task inaccessible")
+    if row["state"]!="running" or row["fence"]!=fence or row["lease_ns"]<=kernel.clock():
+        raise Conflict("stale task lease")
+    return row
+
+def renew(kernel,p,task_id,fence,lease_seconds):
+    require(p,"agent")
+    integer(lease_seconds,1,3600)
+    with kernel.transaction() as db:
+        row=active_lease(kernel,db,p,task_id,fence)
+        expires=max(row["lease_ns"],kernel.clock()+lease_seconds*10**9)
+        db.execute("UPDATE tasks SET lease_ns=? WHERE tenant=? AND task_id=?",(expires,p.tenant,task_id))
+        kernel._event(db,p,"task.renew",{"task_id":task_id,"fence":fence,"lease_ns":expires})
+    return {"task_id":task_id,"fence":fence,"lease_ns":expires}
+
+def cancel(kernel,p,task_id,reason):
+    require(p,"admin","orchestrator")
+    identifier(task_id)
+    bounded_text(reason,512)
+    with kernel.transaction() as db:
+        row=db.execute("SELECT * FROM tasks WHERE tenant=? AND task_id=?",(p.tenant,task_id)).fetchone()
+        if not row or row["state"] not in {"running","queued"}:
+            raise Conflict("task cannot be canceled")
+        db.execute("UPDATE tasks SET state='canceled',lease_ns=NULL,fence=fence+1 WHERE tenant=? AND task_id=?",
+                   (p.tenant,task_id))
+        kernel._event(db,p,"task.cancel",{"task_id":task_id,"reason":reason})
+    return {"task_id":task_id,"state":"canceled"}

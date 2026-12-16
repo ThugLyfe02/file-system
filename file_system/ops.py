@@ -1,0 +1,27 @@
+"""Tenant-scoped aggregate control plane, never raw private memory or secrets."""
+from collections import Counter
+from .policy import require
+from .projection import verify
+
+def summary(kernel,p):
+    require(p,"admin","reviewer","orchestrator")
+    with kernel.transaction(write=False) as db:
+        tenant=p.tenant
+        head=kernel._verify_ledger(db,tenant)
+        projections=verify(db,tenant)
+        tasks=Counter(dict(row)["state"] for row in db.execute("SELECT state FROM tasks WHERE tenant=?",(tenant,)))
+        calls=Counter(dict(row)["state"] for row in db.execute("SELECT state FROM calls WHERE tenant=?",(tenant,)))
+        approvals=Counter(dict(row)["state"] for row in db.execute("SELECT state FROM approvals WHERE tenant=?",(tenant,)))
+        trust=Counter()
+        stale=0
+        for row in db.execute("SELECT level,updated_ns FROM trust WHERE tenant=?",(tenant,)):
+            trust[str(row["level"])]+=1
+            stale+=int(not 0<=kernel.clock()-row["updated_ns"]<=24*3600*10**9)
+        remaining=db.execute("SELECT COALESCE(SUM(remaining),0) FROM budgets WHERE tenant=?",(tenant,)).fetchone()[0]
+        latest=db.execute("""SELECT m.state,COUNT(*) AS count FROM memory m WHERE tenant=?
+                            AND NOT EXISTS(SELECT 1 FROM memory n WHERE n.tenant=m.tenant AND n.path=m.path AND n.version>m.version)
+                            AND (m.expires_ns IS NULL OR m.expires_ns>?) GROUP BY m.state""",(tenant,kernel.clock()))
+        memory={r["state"]:r["count"] for r in latest}
+        return {"tenant":tenant,"ledger":head,"projection_counts":projections,"tasks":dict(tasks),
+                "calls":dict(calls),"approvals":dict(approvals),"trust_levels":dict(trust),
+                "stale_assessments":stale,"budget_remaining":remaining,"current_memory":memory}

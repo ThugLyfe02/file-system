@@ -72,3 +72,18 @@ Send POST requests to localhost:8765 with Content-Type application/json and Auth
 - Local adapters only. No emails, financial orders, deployments or external writes are enabled. Remote exactly-once delivery is not promised.
 - No production authentication provider, TLS termination, encryption at rest, cluster failover, OS sandbox, regulatory certification or real model runtime is bundled.
 - See [threat model](docs/THREAT_MODEL.md) and [delivery roadmap](docs/ROADMAP.md).
+
+## Phase 2 capabilities
+
+- **Projection journal:** transactional before/after images for memory, tasks, trust, budgets, calls and approvals; sealed digest events bind each batch to the audit chain. Historical snapshots expose metadata hashes, not raw private data.
+- **Action approval:** independently reviewed exact request digest, expiration, single consumption atomic with reservation, optional active task fencing.
+- **Hybrid ranker:** BM25 and signed character-feature vector rank fusion, excerpt offsets, abstention. The local vectors are not trained semantic embeddings.
+- **Graph explorer:** typed entity relationships, cycle bounds, provenance, contradictions withheld from traversal.
+- **Evaluation:** labeled retrieval cases, evidence leakage and abstention metrics, reproducible candidate comparison; review decisions are logged, never auto-deployed.
+- **Witness:** offline Ed25519 signatures and pinned-public-key prefix verification using OpenSSL 3.
+- **Recovery:** atomic no-overwrite database backup with full ledger and projection verification before publishing; restore drill.
+- **Execution:** fixed pure subprocess capabilities under time/resource limits, no arbitrary shell or code execution. This is not a hardened OS sandbox.
+- **Control plane:** aggregate tenant operations status; offline deterministic scheduling counterfactuals without real actions.
+- **PostgreSQL proof:** separate automated database-login-bound row-security experiment, not a production storage adapter.
+
+See [Phase 2 design and boundaries](docs/PHASE2.md) before upgrading an existing database.

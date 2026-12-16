@@ -90,7 +90,7 @@ class PlatformTests(unittest.TestCase):
                 return False
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             self.assertEqual(sum(pool.map(attempt, range(24))), 1)
-        self.assertEqual(self.k.verify(self.admin)["seq"], 1)
+        self.assertEqual(self.k.verify(self.admin)["seq"], 2)
 
     def test_expiry_and_latest_quarantine(self):
         self.write(ttl_seconds=1)

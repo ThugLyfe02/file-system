@@ -38,9 +38,14 @@ class Kernel:
         if self.database == ":memory:":
             raise Invalid("use a persistent database path")
         self.clock = clock
+        # Transactions are connection-local; principal binding is not global thread state.
+        import threading
+        self._transaction_actor = threading.local()
         with self.connection() as db:
             db.execute("PRAGMA journal_mode=WAL")
             db.executescript(Path(__file__).with_name("schema.sql").read_text())
+            from .projection import install
+            install(db)
 
     @contextmanager
     def connection(self):
@@ -58,13 +63,26 @@ class Kernel:
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE" if write else "BEGIN")
             try:
+                if write:
+                    from .projection import pending_empty, seal
+                    pending_empty(db)
+                    self._transaction_actor.value = None
                 yield db
+                if write:
+                    seal(self, db, self._transaction_actor.value)
                 db.commit()
             except BaseException:
                 db.rollback()
                 raise
+            finally:
+                if write:
+                    self._transaction_actor.value = None
 
     def _event(self, db, p, kind, payload):
+        previous_actor = getattr(self._transaction_actor, "value", None)
+        if previous_actor is not None and previous_actor != p:
+            raise IntegrityError("multiple transaction actors")
+        self._transaction_actor.value = p
         last = db.execute("SELECT seq,digest FROM events WHERE tenant=? ORDER BY seq DESC LIMIT 1",
                           (p.tenant,)).fetchone()
         event = {"tenant": p.tenant, "seq": last["seq"]+1 if last else 1,
@@ -212,6 +230,8 @@ class Kernel:
                     raise IntegrityError("memory evidence mismatch")
             if evidence:
                 raise IntegrityError("memory history missing")
+            from .projection import verify
+            verify(db,p.tenant)
             return head
 
     def checkpoint(self, p, key):
@@ -281,3 +301,35 @@ class Kernel:
             return {"task_id": task_id, "crew": row["crew"], "state": row["state"],
                     "attempts": row["attempts"], "fence": row["fence"],
                     "result": json.loads(row["result"]) if row["result"] else None}
+
+    def snapshot(self, p, through=None):
+        from .projection import snapshot
+        return snapshot(self,p,through)
+
+    def request_approval(self,p,approval_id,service,payload,*,ttl_seconds=300):
+        from .approvals import request
+        return request(self,p,approval_id,service,payload,ttl_seconds)
+
+    def decide_approval(self,p,approval_id,*,approve,reviewed_payload=None):
+        from .approvals import decide
+        return decide(self,p,approval_id,approve,reviewed_payload)
+
+    def explore_graph(self,p,subject,*,max_depth=2,max_edges=50):
+        from .graph import explore
+        return explore(self,p,subject,max_depth=max_depth,max_edges=max_edges)
+
+    def hybrid_context(self,p,query,*,max_chars=8000,limit=10):
+        from .hybrid import retrieve
+        return retrieve(self,p,query,max_chars=max_chars,limit=limit)
+
+    def renew(self,p,task_id,fence,*,lease_seconds=30):
+        from .workflow import renew
+        return renew(self,p,task_id,fence,lease_seconds)
+
+    def cancel(self,p,task_id,*,reason):
+        from .workflow import cancel
+        return cancel(self,p,task_id,reason)
+
+    def operations(self,p):
+        from .ops import summary
+        return summary(self,p)

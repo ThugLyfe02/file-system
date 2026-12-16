@@ -12,12 +12,14 @@ class Service:
     units: int
     minimum_level: int
     handler: Callable
+    approval_required: bool = False
+    task_required: bool = False
 
     def __post_init__(self):
         identifier(self.name)
         integer(self.units, 1, 10**9)
         integer(self.minimum_level, 1, 5)
-        if not self.crews or not callable(self.handler):
+        if not self.crews or not callable(self.handler) or type(self.approval_required) is not bool or type(self.task_required) is not bool:
             raise Invalid("invalid service")
 
 class Gateway:
@@ -34,7 +36,7 @@ class Gateway:
                 raise Invalid("duplicate service")
             self.services[entry.name] = entry
 
-    def invoke(self, p, call_id, service, payload):
+    def invoke(self, p, call_id, service, payload, *, approval_id=None, task_id=None, fence=None):
         require(p, "agent")
         identifier(call_id)
         identifier(service)
@@ -60,6 +62,12 @@ class Gateway:
             age = self.kernel.clock() - score["updated_ns"]
             if not 0 <= age <= 24*3600*10**9:
                 raise Denied("trust evaluation expired")
+            if spec.approval_required:
+                from .approvals import consume
+                consume(self.kernel,db,p,approval_id,service,request_hash)
+            if spec.task_required or task_id is not None or fence is not None:
+                from .workflow import active_lease
+                active_lease(self.kernel,db,p,task_id,fence)
             debit = db.execute("UPDATE budgets SET remaining=remaining-? WHERE tenant=? AND subject=? AND remaining>=?",
                                (spec.units, p.tenant, p.subject, spec.units))
             if debit.rowcount != 1:
@@ -67,7 +75,8 @@ class Gateway:
             db.execute("INSERT INTO calls VALUES (?,?,?,?,?,?,?,NULL)",
                        (p.tenant, call_id, p.subject, service, request_hash, spec.units, "reserved"))
             self.kernel._event(db, p, "service.reserve", {"call_id": call_id, "service": service,
-                                                        "units": spec.units, "request_hash": request_hash})
+                                                        "units": spec.units, "request_hash": request_hash,
+                                                        "task_id": task_id,"fence": fence,"approval_id":approval_id})
         try:
             result = spec.handler(payload)
             encoded = bounded_text(canonical(result), 32_000)
@@ -107,11 +116,12 @@ class Gateway:
         return {"call_id": call_id, "state": "reconciled_"+outcome}
 
 def local_services():
-    def checksum(payload):
-        return {"sha256": digest(payload)}
-    def word_count(payload):
-        if not isinstance(payload, dict) or set(payload) != {"text"}:
-            raise Invalid("text object required")
-        return {"words": len(bounded_text(payload["text"], 16_000).split())}
-    return [Service("checksum", frozenset({"operate", "analyze", "oversight"}), 1, 2, checksum),
-            Service("word-count", frozenset({"communicate", "analyze"}), 1, 2, word_count)]
+    from .worker_exec import execute
+    return [
+        Service("checksum", frozenset({"operate", "analyze", "oversight"}), 1, 2,
+                lambda payload: execute("checksum",payload)),
+        Service("word-count", frozenset({"communicate", "analyze"}), 1, 2,
+                lambda payload: execute("word-count",payload)),
+        Service("extract-terms",frozenset({"analyze","oversight"}),2,2,
+                lambda payload: execute("extract-terms",payload),approval_required=True,task_required=True),
+    ]

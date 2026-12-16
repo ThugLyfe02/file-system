@@ -12,12 +12,12 @@ def application(kernel, identities):
     # No dynamic method names or caller-supplied principals.
     routes = {
         "/v1/memory/put": kernel.put, "/v1/memory/read": kernel.read,
-        "/v1/memory/promote": kernel.promote, "/v1/context": kernel.context, "/v1/facts/resolve": kernel.resolve_fact,
+        "/v1/memory/promote": kernel.promote, "/v1/context": kernel.context, "/v1/context/hybrid": kernel.hybrid_context, "/v1/graph/explore": kernel.explore_graph, "/v1/facts/resolve": kernel.resolve_fact,
         "/v1/trust/assess": kernel.assess, "/v1/trust/get": kernel.trust,
         "/v1/budget/set": kernel.set_budget, "/v1/tasks/submit": kernel.submit,
-        "/v1/tasks/status": kernel.task_status, "/v1/tasks/claim": kernel.claim, "/v1/tasks/complete": kernel.complete,
-        "/v1/service/invoke": gateway.invoke, "/v1/service/reconcile": gateway.reconcile,
-        "/v1/audit/events": kernel.events, "/v1/audit/verify": kernel.verify,
+        "/v1/tasks/status": kernel.task_status, "/v1/tasks/renew": kernel.renew, "/v1/tasks/cancel": kernel.cancel, "/v1/tasks/claim": kernel.claim, "/v1/tasks/complete": kernel.complete,
+        "/v1/service/invoke": gateway.invoke, "/v1/approval/request": kernel.request_approval, "/v1/approval/decide": kernel.decide_approval, "/v1/service/reconcile": gateway.reconcile,
+        "/v1/audit/events": kernel.events, "/v1/audit/snapshot": kernel.snapshot, "/v1/ops/summary": kernel.operations, "/v1/audit/verify": kernel.verify,
     }
 
     class Handler(BaseHTTPRequestHandler):

@@ -33,3 +33,7 @@ The first pull request is intentionally a local, runnable kernel with no paid pr
 - Tenant rollout, monitoring, recovery drills, security review and compliance mapping.
 
 Exit gates are evidence, not line count: repeatable tests, backup restoration, measured latency/throughput, explicit threat model closure, model evaluation and operational approval. No external action is enabled merely because a trust score is high.
+
+## Phase 2 increment
+
+Implemented reference-grade replay verification, authenticated public-key witnesses, verified backups, action approvals, worker renewal/cancellation, bounded hybrid retrieval, typed graph traversal, offline evaluation and synthetic scheduling comparison. Added aggregate operations API and isolated PostgreSQL RLS proof. These are testable increments, not completion of all production gates.

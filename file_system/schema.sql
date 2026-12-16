@@ -34,3 +34,12 @@ CREATE TABLE IF NOT EXISTS tasks (
  lease_ns INTEGER, result TEXT, attempts INTEGER NOT NULL DEFAULT 0,
  PRIMARY KEY(tenant,task_id)
 );
+CREATE TABLE IF NOT EXISTS approvals (
+ tenant TEXT NOT NULL, approval_id TEXT NOT NULL, subject TEXT NOT NULL,
+ service TEXT NOT NULL, request_hash TEXT NOT NULL, expires_ns INTEGER NOT NULL,
+ requested_by TEXT NOT NULL, approved_by TEXT, state TEXT NOT NULL,
+ PRIMARY KEY(tenant,approval_id)
+);
+CREATE INDEX IF NOT EXISTS memory_latest ON memory(tenant,path,version DESC);
+CREATE INDEX IF NOT EXISTS tasks_claim ON tasks(tenant,crew,state,lease_ns);
+CREATE INDEX IF NOT EXISTS events_kind ON events(tenant,kind,seq);
