@@ -87,3 +87,14 @@ Send POST requests to localhost:8765 with Content-Type application/json and Auth
 - **PostgreSQL proof:** separate automated database-login-bound row-security experiment, not a production storage adapter.
 
 See [Phase 2 design and boundaries](docs/PHASE2.md) before upgrading an existing database.
+
+## Phase 3: governed artifacts, inference and planning
+
+- Optional encrypted artifact vault: AES-256-GCM, per-tenant/key-version HMAC content identities, deduplication, optimistic revisions, quarantine, independent review, retention visibility and external key configuration. Install with `python -m pip install ".[crypto]"`.
+- Evidence-bounded provider protocol: local extractive inference reserves resource units, supplies only approved scoped excerpts, validates exact quotation offsets, rejects unsupported output, and rechecks revisions before completion or replay. No external model provider is enabled.
+- Reviewable plan compiler: dependency-closure cost selection, current evidence and crew access validation, independent review of the plan digest, atomic DAG materialization.
+- Separate PostgreSQL distributed queue: tenant login identities, crew-specific row locking, `FOR UPDATE SKIP LOCKED`, leases, fencing, cancellation, recovery of expired attempts and multi-session CI test.
+- Local read-only operations console: open `http://127.0.0.1:8765/console` after starting the reference HTTP server. Use a provisioned operator token.
+- Synthetic benchmark: `python scripts/benchmark.py --documents 100 --repetitions 20`; reports measured timing and labeled retrieval qualification, not production performance.
+
+See [Phase 3 design and operating boundaries](docs/PHASE3.md).

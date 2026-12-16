@@ -43,3 +43,28 @@ CREATE TABLE IF NOT EXISTS approvals (
 CREATE INDEX IF NOT EXISTS memory_latest ON memory(tenant,path,version DESC);
 CREATE INDEX IF NOT EXISTS tasks_claim ON tasks(tenant,crew,state,lease_ns);
 CREATE INDEX IF NOT EXISTS events_kind ON events(tenant,kind,seq);
+CREATE TABLE IF NOT EXISTS object_blobs (
+ tenant TEXT NOT NULL, key_id TEXT NOT NULL, object_id TEXT NOT NULL,
+ size_bytes INTEGER NOT NULL CHECK(size_bytes >= 0),
+ nonce TEXT NOT NULL, ciphertext TEXT NOT NULL,
+ PRIMARY KEY(tenant,key_id,object_id)
+);
+CREATE TABLE IF NOT EXISTS object_refs (
+ tenant TEXT NOT NULL, path TEXT NOT NULL, version INTEGER NOT NULL,
+ key_id TEXT NOT NULL, object_id TEXT NOT NULL,
+ state TEXT NOT NULL, author TEXT NOT NULL, media_type TEXT NOT NULL,
+ source TEXT NOT NULL, expires_ns INTEGER,
+ PRIMARY KEY(tenant,path,version),
+ FOREIGN KEY(tenant,key_id,object_id) REFERENCES object_blobs(tenant,key_id,object_id)
+);
+CREATE INDEX IF NOT EXISTS object_refs_latest ON object_refs(tenant,path,version DESC);
+CREATE TABLE IF NOT EXISTS plan_runs (
+ tenant TEXT NOT NULL, plan_id TEXT NOT NULL, creator TEXT NOT NULL,
+ spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL,
+ reviewer TEXT, PRIMARY KEY(tenant,plan_id)
+);
+CREATE TABLE IF NOT EXISTS model_runs (
+ tenant TEXT NOT NULL, run_id TEXT NOT NULL, subject TEXT NOT NULL,
+ provider TEXT NOT NULL, request_hash TEXT NOT NULL, evidence TEXT NOT NULL,
+ state TEXT NOT NULL, result TEXT, PRIMARY KEY(tenant,run_id)
+);

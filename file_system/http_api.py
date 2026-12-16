@@ -1,14 +1,19 @@
 """Loopback-only reference HTTP API. Put behind an authenticated TLS ingress for deployments."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+from pathlib import Path
 from .policy import Denied, Invalid, Conflict, IntegrityError
 from .gateway import Gateway, local_services
 from .kernel import canonical
 
 MAX_REQUEST = 128_000
 
-def application(kernel, identities):
+def application(kernel, identities, *, vault=None):
     gateway = Gateway(kernel, local_services())
+    from .inference import InferenceBroker
+    from .planner import Planner
+    inference=InferenceBroker(kernel)
+    planner=Planner(kernel)
     # No dynamic method names or caller-supplied principals.
     routes = {
         "/v1/memory/put": kernel.put, "/v1/memory/read": kernel.read,
@@ -19,6 +24,15 @@ def application(kernel, identities):
         "/v1/service/invoke": gateway.invoke, "/v1/approval/request": kernel.request_approval, "/v1/approval/decide": kernel.decide_approval, "/v1/service/reconcile": gateway.reconcile,
         "/v1/audit/events": kernel.events, "/v1/audit/snapshot": kernel.snapshot, "/v1/ops/summary": kernel.operations, "/v1/audit/verify": kernel.verify,
     }
+
+    routes.update({
+        "/v1/inference/providers": inference.list, "/v1/inference/invoke": inference.invoke,
+        "/v1/plans/propose": planner.propose, "/v1/plans/get": planner.get,
+        "/v1/plans/approve": planner.approve, "/v1/plans/commit": planner.commit,
+    })
+    if vault is not None:
+        routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
+                       "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})
 
     class Handler(BaseHTTPRequestHandler):
         def setup(self):
@@ -40,6 +54,23 @@ def application(kernel, identities):
             self.wfile.write(body)
 
         def do_GET(self):
+            assets={"/console":("index.html","text/html; charset=utf-8"),
+                    "/console/style.css":("style.css","text/css; charset=utf-8"),
+                    "/console/app.js":("app.js","text/javascript; charset=utf-8")}
+            if self.path in assets:
+                name,mime=assets[self.path]
+                body=(Path(__file__).with_name("console")/name).read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type",mime)
+                self.send_header("Cache-Control","no-store")
+                self.send_header("X-Content-Type-Options","nosniff")
+                self.send_header("Referrer-Policy","no-referrer")
+                self.send_header("X-Frame-Options","DENY")
+                self.send_header("Content-Security-Policy","default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'")
+                self.send_header("Content-Length",str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
             if self.path == "/health":
                 self.respond(200, {"status": "alive"})
             else:
@@ -91,7 +122,7 @@ def application(kernel, identities):
                 self.respond(500, {"error": "internal_error"})
     return Handler
 
-def serve(kernel, identities, port=8765):
-    server = ThreadingHTTPServer(("127.0.0.1", port), application(kernel, identities))
+def serve(kernel, identities, port=8765, *, vault=None):
+    server = ThreadingHTTPServer(("127.0.0.1", port), application(kernel, identities, vault=vault))
     with server:
         server.serve_forever()

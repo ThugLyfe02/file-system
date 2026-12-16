@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>File System | Operations</title>
+<link rel="stylesheet" href="/console/style.css">
+<script src="/console/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="identity"><span class="logo" aria-hidden="true">◇</span><div><strong>FILE SYSTEM</strong><span>Operations</span></div></div>
+  <div class="status" id="connection" role="status">Not connected</div>
+</header>
+<main>
+<section class="intro">
+  <div><h1>Intelligence operations</h1><p>Monitor tenant state, execution, governance and verified evidence.</p></div>
+  <div class="actions" id="actions" hidden><button id="refresh">Refresh</button><button id="disconnect" class="subtle">Disconnect</button></div>
+</section>
+<section class="panel auth" id="auth">
+  <div><h2>Connect to your tenant</h2><p>Use an authorized operator, reviewer or administrator token. Credentials remain in this tab's memory.</p></div>
+  <form id="login">
+    <label for="token">Access token</label>
+    <div class="inputgroup"><input type="password" id="token" required minlength="32" autocomplete="off" spellcheck="false"><button type="submit">Connect</button></div>
+  </form>
+</section>
+<p id="error" class="error" role="alert" hidden></p>
+<div id="dashboard" hidden>
+<section class="stats" aria-label="Key indicators">
+  <article class="panel metric"><span class="label">Tenant</span><strong id="tenant">—</strong><span class="muted">Authenticated scope</span></article>
+  <article class="panel metric"><span class="label">Ledger sequence</span><strong id="ledger">—</strong><span class="muted" id="integrity">Awaiting verification</span></article>
+  <article class="panel metric"><span class="label">Remaining budget</span><strong id="budget">—</strong><span class="muted">Resource units</span></article>
+  <article class="panel metric"><span class="label">Current memory</span><strong id="memory">—</strong><span class="muted">Visible state totals</span></article>
+</section>
+<div class="panels">
+  <section class="panel"><h2>Workflow execution</h2><p class="muted">Current state of durable tasks</p><div id="tasks" class="bars"></div></section>
+  <section class="panel"><h2>Trust distribution</h2><p class="muted" id="stale">Freshness of agent evaluations</p><div id="trust" class="bars"></div></section>
+  <section class="panel"><h2>Service calls</h2><p class="muted">Reserved, completed and uncertain calls</p><div id="calls" class="bars"></div></section>
+  <section class="panel"><h2>Action approvals</h2><p class="muted">Independent review and grant consumption</p><div id="approvals" class="bars"></div></section>
+  <section class="panel"><h2>Knowledge state</h2><p class="muted">Trusted and quarantined memory</p><div id="knowledge" class="bars"></div></section>
+  <section class="panel"><h2>Inference runs</h2><p class="muted">Evidence-bound provider activity</p><div id="models" class="bars"></div></section>
+  <section class="panel"><h2>Reviewed plans</h2><p class="muted">Proposals, approvals and committed workflows</p><div id="plans" class="bars"></div></section>
+  <section class="panel"><h2>Projection inventory</h2><p class="muted">Replayed and verified record counts</p><div id="projections" class="rows"></div></section>
+</div>
+<section class="panel evidence" id="evidencePanel">
+  <div class="sectionhead"><div><h2>Evidence checkpoint</h2><p class="muted">Inspect the latest ledger and sealed projection snapshot.</p></div><button id="snapshot">Verify snapshot</button></div>
+  <div class="hashrow"><span>Ledger digest</span><code id="digest">—</code></div>
+  <div class="hashrow"><span>Snapshot digest</span><code id="snapshotDigest">Not requested</code></div>
+  <div class="hashrow"><span>Sealed sequence</span><code id="snapshotSeq">—</code></div>
+  <p id="snapshotNote" class="muted"></p>
+</section>
+<p class="footer">Read-only reference console · No model-provider keys or raw memory displayed.</p>
+</div>
+</main>
+</body></html>

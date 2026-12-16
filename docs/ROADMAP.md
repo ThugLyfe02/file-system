@@ -37,3 +37,7 @@ Exit gates are evidence, not line count: repeatable tests, backup restoration, m
 ## Phase 2 increment
 
 Implemented reference-grade replay verification, authenticated public-key witnesses, verified backups, action approvals, worker renewal/cancellation, bounded hybrid retrieval, typed graph traversal, offline evaluation and synthetic scheduling comparison. Added aggregate operations API and isolated PostgreSQL RLS proof. These are testable increments, not completion of all production gates.
+
+## Phase 3 increment
+
+Implemented encrypted tenant artifact content, evidence-bounded inference protocol, independent plan review and atomic task materialization, separate multi-session Postgres queue, local operator console and measurable exact-identifier retrieval qualification. The release remains a reference implementation; PostgreSQL queue integration, external provider onboarding and clustered deployment are future gates.

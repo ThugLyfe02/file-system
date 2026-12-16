@@ -12,6 +12,8 @@ def summary(kernel,p):
         tasks=Counter(dict(row)["state"] for row in db.execute("SELECT state FROM tasks WHERE tenant=?",(tenant,)))
         calls=Counter(dict(row)["state"] for row in db.execute("SELECT state FROM calls WHERE tenant=?",(tenant,)))
         approvals=Counter(dict(row)["state"] for row in db.execute("SELECT state FROM approvals WHERE tenant=?",(tenant,)))
+        models=Counter(row["state"] for row in db.execute("SELECT state FROM model_runs WHERE tenant=?",(tenant,)))
+        plans=Counter(row["state"] for row in db.execute("SELECT state FROM plan_runs WHERE tenant=?",(tenant,)))
         trust=Counter()
         stale=0
         for row in db.execute("SELECT level,updated_ns FROM trust WHERE tenant=?",(tenant,)):
@@ -24,4 +26,5 @@ def summary(kernel,p):
         memory={r["state"]:r["count"] for r in latest}
         return {"tenant":tenant,"ledger":head,"projection_counts":projections,"tasks":dict(tasks),
                 "calls":dict(calls),"approvals":dict(approvals),"trust_levels":dict(trust),
-                "stale_assessments":stale,"budget_remaining":remaining,"current_memory":memory}
+                "stale_assessments":stale,"budget_remaining":remaining,"current_memory":memory,
+                "models":dict(models),"plans":dict(plans),"can_snapshot":p.role in {"admin","reviewer"}}

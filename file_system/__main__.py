@@ -39,11 +39,17 @@ def main():
     server.add_argument("--database", required=True)
     server.add_argument("--identities", required=True)
     server.add_argument("--port", type=int, default=8765)
+    server.add_argument("--artifact-keys", help="Optional private key-ring JSON path")
     args = parser.parse_args()
     if args.command == "demo":
         demo()
     else:
-        serve(Kernel(args.database), TokenDirectory.load(args.identities), args.port)
+        kernel=Kernel(args.database)
+        vault=None
+        if args.artifact_keys:
+            from .vault import Vault,KeyRing
+            vault=Vault(kernel,KeyRing.load(args.artifact_keys))
+        serve(kernel, TokenDirectory.load(args.identities), args.port,vault=vault)
 
 if __name__ == "__main__":
     main()

@@ -73,13 +73,27 @@ def bm25(query,documents):
 def rank(query,rows,*,mode="hybrid"):
     documents=[row["path"]+" "+row["body"] for row in rows]
     lexical=bm25(tokens(query),documents)
+    lex_order=sorted((i for i,s in enumerate(lexical) if s>0),key=lambda i:(-lexical[i],rows[i]["path"]))
+    if mode=="lexical":
+        return [(i,lexical[i],lexical[i],0.0) for i in lex_order]
     qvec=vector(query)
     dense=[cosine(qvec,vector(d)) for d in documents]
-    # Discard weak feature collisions and avoid giving rank credit to zero evidence.
-    lex_order=sorted((i for i,s in enumerate(lexical) if s>0),key=lambda i:(-lexical[i],rows[i]["path"]))
-    vec_order=sorted((i for i,s in enumerate(dense) if s>=.12),key=lambda i:(-dense[i],rows[i]["path"]))
-    if mode=="lexical":
-        return [(i,lexical[i],lexical[i],dense[i]) for i in lex_order]
+    # Exact coverage is an evidence gate, not merely a ranking boost. If an
+    # exact match exists, do not fill top-k with similar-looking false positives.
+    query_terms=set(tokens(query))
+    exact={i for i in lex_order if query_terms <= set(tokens(documents[i][:MAX_FEATURE_CHARS]))}
+    if exact:
+        lex_order=[i for i in lex_order if i in exact]
+        vector_candidates=exact
+    elif lex_order:
+        # Partial lexical support: preserve supported candidates and only
+        # admit strong typo-like alternatives outside the lexical set.
+        vector_candidates=set(lex_order)|{i for i,s in enumerate(dense) if s>=.48}
+    else:
+        # No lexical support: use bounded similarity fallback, otherwise abstain.
+        top=max(dense,default=0)
+        vector_candidates={i for i,s in enumerate(dense) if s>=.48 and s>=top-.10}
+    vec_order=sorted((i for i in vector_candidates if dense[i]>=.12),key=lambda i:(-dense[i],rows[i]["path"]))
     ranks=Counter()
     for indices in (lex_order,vec_order):
         for position,i in enumerate(indices,1):

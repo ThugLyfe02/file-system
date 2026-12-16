@@ -13,10 +13,16 @@ TABLES = {
     "calls": ("tenant", "call_id", "subject", "service", "request_hash", "units", "state", "result"),
     "tasks": ("tenant", "task_id", "crew", "payload", "dependencies", "state", "owner", "fence", "lease_ns", "result", "attempts"),
     "approvals": ("tenant", "approval_id", "subject", "service", "request_hash", "expires_ns", "requested_by", "approved_by", "state"),
+    "object_blobs": ("tenant","key_id","object_id","size_bytes","nonce","ciphertext"),
+    "object_refs": ("tenant","path","version","key_id","object_id","state","author","media_type","source","expires_ns"),
+    "plan_runs": ("tenant","plan_id","creator","spec","spec_hash","state","reviewer"),
+    "model_runs": ("tenant","run_id","subject","provider","request_hash","evidence","state","result"),
 }
 KEYS = {"memory": ("tenant", "path", "version"), "trust": ("tenant", "subject"),
         "budgets": ("tenant", "subject"), "calls": ("tenant", "call_id"),
-        "tasks": ("tenant", "task_id"), "approvals": ("tenant", "approval_id")}
+        "tasks": ("tenant", "task_id"), "approvals": ("tenant", "approval_id"),
+        "object_blobs": ("tenant","key_id","object_id"), "object_refs": ("tenant","path","version"),
+        "plan_runs": ("tenant","plan_id"), "model_runs": ("tenant","run_id")}
 
 def install(db):
     db.executescript("""
