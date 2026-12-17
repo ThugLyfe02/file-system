@@ -75,3 +75,21 @@ envelope (see Phase 7). The general service gateway cannot dispatch this
 target. The existing RSI start endpoint accepts an optional qualification_id;
 it is required for strict tenants. Ops summary includes effects and
 qualification state counts. Rebuild is deliberately offline-only.
+
+## Phase 8: prospective reliability and recovery intelligence
+
+| POST path | Arguments | Roles |
+|---|---|---|
+| /v1/forecast/capture | batch_id, crew | admin, orchestrator |
+| /v1/forecast/settle | batch_id, spec_hash | independent admin, reviewer |
+| /v1/forecast/invalidate | batch_id, spec_hash | independent admin, reviewer, proven clock regression |
+| /v1/forecast/status | batch_id | admin, reviewer, orchestrator |
+| /v1/forecast/calibration | crew | admin, reviewer, orchestrator |
+| /v1/healing/immunity | optional limit, near_seconds | admin, reviewer, orchestrator |
+| /v1/rsi/impact | rollout_id, optional max_gap_seconds | admin, reviewer, orchestrator |
+| /v1/effects/audit | optional limit | admin, reviewer; configured local effect sink |
+
+All outputs are tenant scoped. Forecast scores and matched RSI reports are
+advisory; no automatic production policy change follows. Quorum signing,
+certificate validation and reconstruction are offline Python APIs only.
+See [Phase 8](PHASE8.md).

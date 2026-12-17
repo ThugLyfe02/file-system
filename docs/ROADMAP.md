@@ -81,3 +81,12 @@ exact-witness reconstruction. See [Phase 7](PHASE7.md). Remaining work is
 multi-host target durability, production adapter contracts, independent
 external witnesses, real-world controlled evaluation and unified PostgreSQL
 migration; none is implied by the local reference implementation.
+
+## Phase 8: prospective measurement and independent witnesses
+
+Local reference implementations now support prospective reliability scoring,
+incident signature analysis, dependency blast radius, offline multi-witness
+certificates, receipt inventory inspection and observational RSI diagnostics.
+Production deployment of independent witness/target domains, causal
+workload-level experimentation and calibrated operational remediation remain
+open. See [Phase 8](PHASE8.md).

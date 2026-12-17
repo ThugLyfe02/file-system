@@ -35,6 +35,20 @@ def rebuild(source,destination,p,*,checkpoint,key):
     mac=hmac.new(key,canonical(head).encode(),hashlib.sha256).hexdigest()
     if head["tenant"]!=p.tenant or not isinstance(checkpoint["mac"],str) or not hmac.compare_digest(mac,checkpoint["mac"]):
         raise IntegrityError("witness authentication failed")
+    return _rebuild_verified(source,destination,p,head)
+
+def rebuild_quorum(source,destination,p,*,certificate,roster):
+    """Reconstruct only the exact head certified by an independently pinned roster."""
+    require(p,"admin")
+    from .quorum import verify_certificate
+    head=verify_certificate(roster,certificate)
+    if head["tenant"]!=p.tenant or not head["seq"]:
+        raise IntegrityError("nonempty tenant-matched certificate required")
+    return _rebuild_verified(Path(source).resolve(strict=True),Path(destination).absolute(),p,head)
+
+def _rebuild_verified(source,destination,p,head):
+    if destination.exists() or destination.is_symlink():
+        raise Conflict("destination must not exist")
     # Open source read-only: never initialize schema, alter triggers or repair in place.
     db=sqlite3.connect(source.as_uri()+"?mode=ro",uri=True,isolation_level=None)
     db.row_factory=sqlite3.Row
@@ -70,7 +84,9 @@ def rebuild(source,destination,p,*,checkpoint,key):
                 target.rollback()
                 raise
             install(target)
-        report=restored.verify(p,checkpoint=checkpoint,key=key)
+        report=restored.verify(p)
+        if report!=head:
+            raise IntegrityError("restored head differs from witnessed head")
         with restored.connection() as target:
             if target.execute("PRAGMA integrity_check").fetchone()[0]!="ok":
                 raise IntegrityError("restored database integrity check failed")
@@ -91,5 +107,5 @@ def rebuild(source,destination,p,*,checkpoint,key):
         finally:
             os.close(fd)
     counts={table:len(rows) for table,rows in state.items()}
-    return {"head":head,"rows":counts,"verification":report,"state_digest":digest(counts),
+    return {"head":head,"rows":counts,"verification":report,"state_digest":digest({table:[rows[k] for k in sorted(rows)] for table,rows in state.items()}),
             "disposition":"quarantine_only","requires_external_effect_reconciliation":bool(counts["effect_outbox"])}

@@ -153,3 +153,12 @@ See [Phase 6](docs/PHASE6.md) for operator contracts and explicit limitations.
 - Offline witnessed projection reconstruction and finite interleaving model.
 
 See [Phase 7](docs/PHASE7.md) for protocols, failure windows and limitations.
+
+### Phase 8 — prospective intelligence and independent truth
+
+- Immutable prospective reliability cohorts and independently scored outcomes.
+- Historical incident signatures, dependency blast radius and verified recovery references.
+- Offline Ed25519 witness quorum certificates with durable monotonic heads.
+- Independent effect receipt inventory audit and factual RSI matching with missing-outcome bounds.
+
+See [Phase 8](docs/PHASE8.md) for the measurement and deployment boundaries.

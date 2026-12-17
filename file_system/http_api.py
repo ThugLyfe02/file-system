@@ -107,6 +107,17 @@ def application(kernel, identities, *, vault=None, capabilities=None, outbox=Non
     routes.update({"/v1/qualification/register":qualification.register,
                    "/v1/qualification/evaluate":qualification.evaluate,
                    "/v1/qualification/status":qualification.status})
+    from .forecast import Forecast
+    from .immunity import assess as immunity_assess
+    from .impact import analyze as impact_analyze
+    forecast=Forecast(kernel)
+    routes.update({"/v1/forecast/capture":forecast.capture,"/v1/forecast/settle":forecast.settle,
+                   "/v1/forecast/status":forecast.status,"/v1/forecast/invalidate":forecast.invalidate,"/v1/forecast/calibration":forecast.calibration,
+                   "/v1/healing/immunity":lambda p,**kw:immunity_assess(kernel,p,**kw),
+                   "/v1/rsi/impact":lambda p,**kw:impact_analyze(kernel,p,**kw)})
+    if outbox is not None:
+        from .receipt_audit import inspect as inspect_receipts
+        routes["/v1/effects/audit"]=lambda p,**kw:inspect_receipts(kernel,p,outbox.sink,**kw)
     if vault is not None:
         routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
                        "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})

@@ -27,6 +27,9 @@ def main():
         kernel.promote(review,"/company/analyze/report",expected_version=1,reason="test")
         kernel.set_budget(admin,"agent",50)
         kernel.submit(manager,"task","analyze",{})
+        from file_system.forecast import Forecast
+        kernel.claim(agent,lease_seconds=600)
+        Forecast(kernel).capture(manager,"smoke-cohort","analyze")
         token="synthetic-example-token-no-production-access-123456"
         identities=TokenDirectory({hashlib.sha256(token.encode()).hexdigest():
                                    {"tenant":"example","subject":"admin","role":"admin","crew":"operate"}})
@@ -46,6 +49,8 @@ def main():
                     page.locator("#dashboard").wait_for(state="visible")
                     assert page.locator("#tenant").inner_text()=="example"
                     assert page.locator("#budget").inner_text()=="50"
+                    assert "Pending" in page.locator("#forecasts").inner_text()
+                    assert "No records" in page.locator("#effects").inner_text()
                     page.get_by_role("button",name="Verify snapshot").click()
                     page.locator("#snapshotNote").wait_for()
                     assert "verified" in page.locator("#snapshotNote").inner_text()
@@ -56,6 +61,7 @@ def main():
                     page.get_by_role("button",name="Disconnect",exact=True).click()
                     page.locator("#auth").wait_for(state="visible")
                     assert page.locator("#token").input_value()==""
+                    assert page.locator("#forecasts").inner_text()==""
                     assert not failures,failures
                     page.close()
                 browser.close()

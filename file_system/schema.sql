@@ -159,3 +159,13 @@ CREATE TABLE IF NOT EXISTS qualification_runs(
  reviewer TEXT,report TEXT,report_hash TEXT,created_ns INTEGER NOT NULL,
  PRIMARY KEY(tenant,qualification_id),UNIQUE(tenant,experiment_id)
 );
+CREATE TABLE IF NOT EXISTS forecast_batches(
+ tenant TEXT NOT NULL,batch_id TEXT NOT NULL,crew TEXT NOT NULL,author TEXT NOT NULL,
+ spec TEXT NOT NULL,spec_hash TEXT NOT NULL,state TEXT NOT NULL,reviewer TEXT,report TEXT,
+ report_hash TEXT,settled_seq INTEGER,due_ns INTEGER NOT NULL,PRIMARY KEY(tenant,batch_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS forecast_one_pending ON forecast_batches(tenant,crew) WHERE state='pending';
+CREATE TABLE IF NOT EXISTS forecast_members(
+ tenant TEXT NOT NULL,batch_id TEXT NOT NULL,task_id TEXT NOT NULL,fence INTEGER NOT NULL,
+ PRIMARY KEY(tenant,task_id,fence),FOREIGN KEY(tenant,batch_id) REFERENCES forecast_batches(tenant,batch_id)
+);
