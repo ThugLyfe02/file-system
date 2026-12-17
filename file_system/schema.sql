@@ -68,3 +68,38 @@ CREATE TABLE IF NOT EXISTS model_runs (
  provider TEXT NOT NULL, request_hash TEXT NOT NULL, evidence TEXT NOT NULL,
  state TEXT NOT NULL, result TEXT, PRIMARY KEY(tenant,run_id)
 );
+CREATE TABLE IF NOT EXISTS agent_manifests(
+ tenant TEXT NOT NULL, subject TEXT NOT NULL, version INTEGER NOT NULL,
+ manifest TEXT NOT NULL, manifest_hash TEXT NOT NULL, state TEXT NOT NULL,
+ author TEXT NOT NULL, reviewer TEXT,
+ PRIMARY KEY(tenant,subject,version)
+);
+CREATE TABLE IF NOT EXISTS tenant_enforcement(
+ tenant TEXT PRIMARY KEY, enabled_ns INTEGER NOT NULL, actor TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS agent_holds(
+ tenant TEXT NOT NULL, subject TEXT NOT NULL, state TEXT NOT NULL,
+ actor TEXT NOT NULL, reason TEXT NOT NULL, updated_ns INTEGER NOT NULL,
+ PRIMARY KEY(tenant,subject)
+);
+CREATE TABLE IF NOT EXISTS task_reviews(
+ tenant TEXT NOT NULL, task_id TEXT NOT NULL, fence INTEGER NOT NULL,
+ subject TEXT NOT NULL, crew TEXT NOT NULL, reviewer TEXT NOT NULL,
+ observed_ns INTEGER NOT NULL, metrics TEXT NOT NULL, critical INTEGER NOT NULL,
+ evidence TEXT NOT NULL, PRIMARY KEY(tenant,task_id,fence)
+);
+CREATE TABLE IF NOT EXISTS memory_proposals(
+ tenant TEXT NOT NULL, proposal_id TEXT NOT NULL, author TEXT NOT NULL,
+ spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL, reviewer TEXT,
+ PRIMARY KEY(tenant,proposal_id)
+);
+CREATE TABLE IF NOT EXISTS federation_bundles(
+ tenant TEXT NOT NULL, bundle_id TEXT NOT NULL, direction TEXT NOT NULL,
+ peer TEXT NOT NULL, bundle_digest TEXT NOT NULL, created_ns INTEGER NOT NULL,
+ PRIMARY KEY(tenant,bundle_id,direction)
+);
+CREATE TABLE IF NOT EXISTS capability_grants(
+ tenant TEXT NOT NULL, grant_id TEXT NOT NULL, subject TEXT NOT NULL,
+ claims TEXT NOT NULL, token_hash TEXT NOT NULL, state TEXT NOT NULL,
+ PRIMARY KEY(tenant,grant_id)
+);

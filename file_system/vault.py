@@ -144,6 +144,8 @@ class Vault:
         oid=self.object_id(p.tenant,key_id,data)
         expires=None if ttl_seconds is None else self.kernel.clock()+ttl_seconds*10**9
         with self.kernel.transaction() as db:
+            from .manifest import scope
+            scope(self.kernel,db,p,"write",path)
             old=self.latest(db,p,path)
             if (old["version"] if old else 0)!=expected_version:
                 raise Conflict("artifact version mismatch")
@@ -203,6 +205,8 @@ class Vault:
         if version is not None:
             integer(version,1,2**31-1)
         with self.kernel.transaction(write=False) as db:
+            from .manifest import scope
+            scope(self.kernel,db,p,"read",path)
             ref=self.latest(db,p,path,version)
             if not ref or (ref["state"]!="trusted" and not review) or (
                 ref["expires_ns"] is not None and ref["expires_ns"]<=self.kernel.clock()):

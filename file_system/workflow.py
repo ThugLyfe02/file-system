@@ -33,6 +33,8 @@ def claim(kernel, p, lease_seconds):
     require(p, "agent")
     integer(lease_seconds, 1, 3600)
     with kernel.transaction() as db:
+        from .manifest import scope
+        scope(kernel,db,p,"task")
         now = kernel.clock()
         # Expired leases that exhausted their retry allowance are terminal.
         expired = db.execute("SELECT task_id FROM tasks WHERE tenant=? AND state='running' AND lease_ns<=? AND attempts>=?",
@@ -52,6 +54,31 @@ def claim(kernel, p, lease_seconds):
                 continue
             if not all(state == "complete" for state in states):
                 continue
+            # Plan-supplied evidence must be within the claiming agent's current scope.
+            payload=json.loads(row["payload"])
+            if isinstance(payload,dict) and "plan_id" in payload and isinstance(payload.get("evidence"),list):
+                stale=False
+                try:
+                    from .policy import authorize
+                    from .freshness import current
+                    for ref in payload["evidence"]:
+                        if not isinstance(ref,dict) or set(ref)!={"path","version","digest"}:
+                            stale=True
+                            break
+                        authorize(p,ref["path"],"read")
+                        scope(kernel,db,p,"read",ref["path"])
+                        source=kernel._latest(db,p,ref["path"])
+                        if not source or source["version"]!=ref["version"] or source["digest"]!=ref["digest"] or not current(kernel,db,p,source):
+                            stale=True
+                            break
+                except Denied:
+                    continue
+                except (Invalid,TypeError,KeyError):
+                    stale=True
+                if stale:
+                    db.execute("UPDATE tasks SET state='blocked',lease_ns=NULL WHERE tenant=? AND task_id=?",(p.tenant,row["task_id"]))
+                    kernel._event(db,p,"task.blocked",{"task_id":row["task_id"],"reason":"plan_evidence_stale"})
+                    continue
             fence = row["fence"]+1
             lease = now+lease_seconds*10**9
             db.execute("UPDATE tasks SET state='running', owner=?, fence=?, lease_ns=?,attempts=attempts+1 WHERE tenant=? AND task_id=?",
@@ -69,6 +96,8 @@ def complete(kernel, p, task_id, fence, result, *, failed=False):
         raise Invalid("invalid failure flag")
     data = bounded_text(canonical(result), 32_000)
     with kernel.transaction() as db:
+        from .manifest import scope
+        scope(kernel,db,p,"task")
         row = db.execute("SELECT * FROM tasks WHERE tenant=? AND task_id=?", (p.tenant, task_id)).fetchone()
         if not row or row["owner"] != p.subject or row["crew"] != p.crew:
             raise Denied("task inaccessible")
@@ -84,6 +113,8 @@ def complete(kernel, p, task_id, fence, result, *, failed=False):
 def active_lease(kernel,db,p,task_id,fence):
     identifier(task_id)
     integer(fence,1,2**31-1)
+    from .manifest import scope
+    scope(kernel,db,p,"task")
     row=db.execute("SELECT * FROM tasks WHERE tenant=? AND task_id=?",(p.tenant,task_id)).fetchone()
     if not row or row["owner"]!=p.subject or row["crew"]!=p.crew:
         raise Denied("task inaccessible")

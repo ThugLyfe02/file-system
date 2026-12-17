@@ -14,12 +14,13 @@ class Service:
     handler: Callable
     approval_required: bool = False
     task_required: bool = False
+    ticket_required: bool = False
 
     def __post_init__(self):
         identifier(self.name)
         integer(self.units, 1, 10**9)
         integer(self.minimum_level, 1, 5)
-        if not self.crews or not callable(self.handler) or type(self.approval_required) is not bool or type(self.task_required) is not bool:
+        if not self.crews or not callable(self.handler) or type(self.approval_required) is not bool or type(self.task_required) is not bool or type(self.ticket_required) is not bool:
             raise Invalid("invalid service")
 
 class Gateway:
@@ -28,15 +29,16 @@ class Gateway:
     A crash after dispatch can leave an indeterminate reservation. It is never
     automatically dispatched twice. Operators reconcile with external evidence.
     """
-    def __init__(self, kernel, services):
+    def __init__(self, kernel, services, *, capabilities=None):
         self.kernel = kernel
         self.services = {}
+        self.capabilities=capabilities
         for entry in services:
             if entry.name in self.services:
                 raise Invalid("duplicate service")
             self.services[entry.name] = entry
 
-    def invoke(self, p, call_id, service, payload, *, approval_id=None, task_id=None, fence=None):
+    def invoke(self, p, call_id, service, payload, *, approval_id=None, task_id=None, fence=None, capability=None):
         require(p, "agent")
         identifier(call_id)
         identifier(service)
@@ -46,6 +48,8 @@ class Gateway:
         if not spec or p.crew not in spec.crews:
             raise Denied("service not authorized")
         with self.kernel.transaction() as db:
+            from .manifest import scope
+            scope(self.kernel,db,p,"service",service)
             existing = db.execute("SELECT * FROM calls WHERE tenant=? AND call_id=?",
                                   (p.tenant, call_id)).fetchone()
             if existing:
@@ -62,12 +66,21 @@ class Gateway:
             age = self.kernel.clock() - score["updated_ns"]
             if not 0 <= age <= 24*3600*10**9:
                 raise Denied("trust evaluation expired")
+            from .vibe import require_current_evidence
+            require_current_evidence(self.kernel,db,p,spec.minimum_level)
             if spec.approval_required:
                 from .approvals import consume
                 consume(self.kernel,db,p,approval_id,service,request_hash)
             if spec.task_required or task_id is not None or fence is not None:
                 from .workflow import active_lease
                 active_lease(self.kernel,db,p,task_id,fence)
+            if spec.ticket_required:
+                if self.capabilities is None:
+                    raise Denied("capability broker not configured")
+                self.capabilities.consume(db,p,capability,service=service,call_id=call_id,task_id=task_id,
+                                          fence=fence,request_hash=request_hash)
+            elif capability is not None:
+                raise Denied("unexpected capability")
             debit = db.execute("UPDATE budgets SET remaining=remaining-? WHERE tenant=? AND subject=? AND remaining>=?",
                                (spec.units, p.tenant, p.subject, spec.units))
             if debit.rowcount != 1:
@@ -86,12 +99,23 @@ class Gateway:
                            (p.tenant, call_id))
                 self.kernel._event(db, p, "service.indeterminate", {"call_id": call_id})
             raise Conflict("dispatch outcome uncertain; reservation retained") from None
-        with self.kernel.transaction() as db:
-            updated = db.execute("UPDATE calls SET state='complete', result=? WHERE tenant=? AND call_id=? AND state='reserved'",
-                                 (encoded, p.tenant, call_id))
-            if updated.rowcount != 1:
-                raise Conflict("reservation changed")
-            self.kernel._event(db, p, "service.complete", {"call_id": call_id, "result_digest": digest(result)})
+        try:
+            with self.kernel.transaction() as db:
+                scope(self.kernel,db,p,"service",service)
+                if spec.task_required or task_id is not None or fence is not None:
+                    from .workflow import active_lease
+                    active_lease(self.kernel,db,p,task_id,fence)
+                updated = db.execute("UPDATE calls SET state='complete', result=? WHERE tenant=? AND call_id=? AND state='reserved'",
+                                     (encoded, p.tenant, call_id))
+                if updated.rowcount != 1:
+                    raise Conflict("reservation changed")
+                self.kernel._event(db, p, "service.complete", {"call_id": call_id, "result_digest": digest(result)})
+        except (Denied,Conflict):
+            with self.kernel.transaction() as db:
+                db.execute("UPDATE calls SET state='indeterminate' WHERE tenant=? AND call_id=? AND state='reserved'",
+                           (p.tenant,call_id))
+                self.kernel._event(db,p,"service.indeterminate",{"call_id":call_id,"reason":"post_dispatch_authorization_changed"})
+            raise Conflict("dispatch authorization changed; reservation retained") from None
         return {"state": "complete", "result": result, "replayed": False}
 
     def reconcile(self, p, call_id, *, evidence, outcome):
@@ -122,6 +146,8 @@ def local_services():
                 lambda payload: execute("checksum",payload)),
         Service("word-count", frozenset({"communicate", "analyze"}), 1, 2,
                 lambda payload: execute("word-count",payload)),
+        Service("checksum-governed",frozenset({"analyze","operate","oversight"}),1,2,
+                lambda payload: execute("checksum",payload),approval_required=True,task_required=True,ticket_required=True),
         Service("extract-terms",frozenset({"analyze","oversight"}),2,2,
                 lambda payload: execute("extract-terms",payload),approval_required=True,task_required=True),
     ]

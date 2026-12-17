@@ -33,6 +33,8 @@ def cosine(a,b):
     return sum(v*b.get(k,0) for k,v in a.items())
 
 def visible(kernel,db,p):
+    from .manifest import scope
+    scope(kernel,db,p)
     candidates=[]
     rows=db.execute("""SELECT m.* FROM memory m
        WHERE m.tenant=? AND m.state='trusted'
@@ -43,9 +45,12 @@ def visible(kernel,db,p):
     for row in rows:
         try:
             authorize(p,row["path"],"read")
+            scope(kernel,db,p,"read",row["path"])
         except Denied:
             continue
-        kernel._check_record(row)
+        from .freshness import current
+        if not current(kernel,db,p,row):
+            continue
         candidates.append(dict(row))
         if len(candidates)>MAX_CANDIDATES:
             raise Conflict("retrieval corpus exceeds bounded reference capacity; partition or index")

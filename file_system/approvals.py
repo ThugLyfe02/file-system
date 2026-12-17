@@ -10,6 +10,8 @@ def request(kernel,p,approval_id,service,payload,ttl_seconds):
     bounded_text(canonical(payload),32_000)
     request_hash = digest(payload)
     with kernel.transaction() as db:
+        from .manifest import scope
+        scope(kernel,db,p,"service",service)
         if db.execute("SELECT 1 FROM approvals WHERE tenant=? AND approval_id=?",(p.tenant,approval_id)).fetchone():
             raise Conflict("approval id already used")
         expires_ns = kernel.clock()+ttl_seconds*10**9

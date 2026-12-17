@@ -30,3 +30,9 @@ Trust metrics are integers 0-100 named quality, reliability, efficiency, governa
 Response statuses: 200 success, 400 invalid request, 401 missing/invalid credentials, 403 forbidden, 404 unknown route, 409 conflict, 413 size limit, 500 internal/integrity error. Error responses intentionally omit sensitive resource details.
 
 Checkpoint keys are never accepted by the HTTP endpoint. Use Kernel.checkpoint and Kernel.verify offline with independently protected key and checkpoint material.
+
+## Phase 4 control plane
+
+See [Phase 4](PHASE4.md) for the explicit agent manifest, performance, memory
+consolidation, freshness and capability endpoints, parameter contracts, authorization
+rules and rollout steps. Offline federation is deliberately not exposed over HTTP.

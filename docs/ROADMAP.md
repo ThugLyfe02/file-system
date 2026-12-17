@@ -41,3 +41,12 @@ Implemented reference-grade replay verification, authenticated public-key witnes
 ## Phase 3 increment
 
 Implemented encrypted tenant artifact content, evidence-bounded inference protocol, independent plan review and atomic task materialization, separate multi-session Postgres queue, local operator console and measurable exact-identifier retrieval qualification. The release remains a reference implementation; PostgreSQL queue integration, external provider onboarding and clustered deployment are future gates.
+
+## Phase 4 increment
+
+Implemented declarative agent manifests, opt-in strict policy enforcement, observed
+task outcome assessment, strategic intake, persistent governance holds, review-backed
+consolidation, recursive evidence freshness, offline signed federation and request-
+bound capability tickets. Next production gates: integrated durable Postgres storage,
+real identity/provider integration, managed signing-key rotation, cross-process load
+and crash tests, independent security review and calibrated outcome datasets.

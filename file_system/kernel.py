@@ -121,6 +121,8 @@ class Kernel:
         state = "trusted" if p.role == "admin" and path.startswith("/platform/") else "quarantined"
         expires = None if ttl_seconds is None else self.clock() + ttl_seconds * 10**9
         with self.transaction() as db:
+            from .manifest import scope
+            scope(self,db,p,"write",path)
             old = self._latest(db, p, path)
             if (old["version"] if old else 0) != expected_version:
                 raise Conflict("version mismatch")
@@ -162,6 +164,8 @@ class Kernel:
         if version is not None:
             integer(version, 1, 2**31-1)
         with self.transaction(write=False) as db:
+            from .manifest import scope
+            scope(self,db,p,"read",path)
             if version is None:
                 row = self._latest(db, p, path)
             else:
@@ -172,6 +176,10 @@ class Kernel:
             if row["expires_ns"] is not None and row["expires_ns"] <= self.clock():
                 raise Denied("memory unavailable")
             self._check_record(row)
+            if row["state"]=="trusted":
+                from .freshness import current
+                if not current(self,db,p,row):
+                    raise Denied("memory evidence no longer current")
             return dict(row)
 
     def context(self, p, query, *, max_chars=8000, limit=10):
@@ -250,6 +258,8 @@ class Kernel:
             raise Invalid("critical must be boolean")
         score, level = trust_score(metrics, critical)
         with self.transaction() as db:
+            if db.execute("SELECT 1 FROM tenant_enforcement WHERE tenant=?",(p.tenant,)).fetchone():
+                raise Denied("strict tenants require evidence-derived performance refresh")
             db.execute("INSERT INTO trust VALUES (?,?,?,?,?) ON CONFLICT(tenant,subject) DO UPDATE SET score=excluded.score,level=excluded.level,updated_ns=excluded.updated_ns",
                        (p.tenant, subject, score, level, self.clock()))
             self._event(db, p, "trust.assess", {"subject": subject, "metrics": metrics,

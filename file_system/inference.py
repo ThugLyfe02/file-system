@@ -89,12 +89,16 @@ class InferenceBroker:
     def _validate_evidence(self,db,p,evidence):
         for item in evidence:
             authorize(p,item["path"],"read")
+            from .manifest import scope
+            scope(self.kernel,db,p,"read",item["path"])
             row=self.kernel._latest(db,p,item["path"])
             if not row or row["version"]!=item["version"] or row["state"]!="trusted" or row["digest"]!=item["digest"]:
                 raise Conflict("evidence version changed")
             if row["expires_ns"] is not None and row["expires_ns"]<=self.kernel.clock():
                 raise Conflict("evidence expired")
-            self.kernel._check_record(row)
+            from .freshness import current
+            if not current(self.kernel,db,p,row):
+                raise Conflict("derived evidence stale")
             if "excerpt" in item and row["body"][item["start_char"]:item["end_char"]]!=item["excerpt"]:
                 raise IntegrityError("evidence excerpt mismatch")
 
@@ -110,6 +114,8 @@ class InferenceBroker:
             raise Denied("provider not authorized")
         request_hash=digest({"question":question,"provider":provider,"limit":limit,"max_chars":max_chars})
         with self.kernel.transaction() as db:
+            from .manifest import scope
+            scope(self.kernel,db,p,"provider",provider)
             existing=db.execute("SELECT * FROM model_runs WHERE tenant=? AND run_id=?",(p.tenant,run_id)).fetchone()
             if existing:
                 if (existing["subject"],existing["provider"],existing["request_hash"])!=(p.subject,provider,request_hash):
@@ -123,12 +129,15 @@ class InferenceBroker:
         evidence=[dict(row,id=f"e{i}") for i,row in enumerate(ctx["evidence"],1)]
         refs=[{k:row[k] for k in ("id","path","version","digest","source","start_char","end_char")} for row in evidence]
         with self.kernel.transaction() as db:
+            scope(self.kernel,db,p,"provider",provider)
             self._validate_evidence(db,p,evidence)
             if db.execute("SELECT 1 FROM model_runs WHERE tenant=? AND run_id=?",(p.tenant,run_id)).fetchone():
                 raise Conflict("concurrent run reservation")
             score=db.execute("SELECT * FROM trust WHERE tenant=? AND subject=?",(p.tenant,p.subject)).fetchone()
             if not score or score["score"]<60 or score["level"]<spec.minimum_level or not 0<=self.kernel.clock()-score["updated_ns"]<=24*3600*10**9:
                 raise Denied("insufficient current evaluated trust")
+            from .vibe import require_current_evidence
+            require_current_evidence(self.kernel,db,p,spec.minimum_level)
             debit=db.execute("UPDATE budgets SET remaining=remaining-? WHERE tenant=? AND subject=? AND remaining>=?",
                              (spec.units,p.tenant,p.subject,spec.units))
             if debit.rowcount!=1:
@@ -143,6 +152,7 @@ class InferenceBroker:
             verified=validate_result(output,evidence)
             encoded=bounded_text(canonical(verified),32000)
             with self.kernel.transaction() as db:
+                scope(self.kernel,db,p,"provider",provider)
                 self._validate_evidence(db,p,evidence)
                 updated=db.execute("UPDATE model_runs SET state='complete',result=? WHERE tenant=? AND run_id=? AND state='reserved'",
                                    (encoded,p.tenant,run_id))

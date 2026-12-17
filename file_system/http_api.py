@@ -8,12 +8,19 @@ from .kernel import canonical
 
 MAX_REQUEST = 128_000
 
-def application(kernel, identities, *, vault=None):
-    gateway = Gateway(kernel, local_services())
+def application(kernel, identities, *, vault=None, capabilities=None):
+    gateway = Gateway(kernel, local_services(),capabilities=capabilities)
     from .inference import InferenceBroker
     from .planner import Planner
     inference=InferenceBroker(kernel)
     planner=Planner(kernel)
+    from .manifest import Registry
+    from .vibe import Performance,strategic_intake
+    from .consolidation import Consolidation
+    from .freshness import report
+    registry=Registry(kernel)
+    performance=Performance(kernel)
+    consolidation=Consolidation(kernel)
     # No dynamic method names or caller-supplied principals.
     routes = {
         "/v1/memory/put": kernel.put, "/v1/memory/read": kernel.read,
@@ -30,6 +37,23 @@ def application(kernel, identities, *, vault=None):
         "/v1/plans/propose": planner.propose, "/v1/plans/get": planner.get,
         "/v1/plans/approve": planner.approve, "/v1/plans/commit": planner.commit,
     })
+    routes.update({
+        "/v1/agents/propose":registry.propose,"/v1/agents/activate":registry.activate,
+        "/v1/agents/get":registry.get,"/v1/agents/enforce":registry.enforce,
+        "/v1/performance/review":performance.review,"/v1/performance/refresh":performance.refresh,
+        "/v1/performance/rollup":performance.rollup,"/v1/agents/hold":performance.hold,
+        "/v1/agents/release":performance.release,
+        "/v1/consolidation/propose":consolidation.propose,"/v1/consolidation/get":consolidation.get,
+        "/v1/consolidation/review":consolidation.review,
+        "/v1/memory/freshness":lambda p: report(kernel,p),
+    })
+    def intake(p,**kwargs):
+        from .policy import require
+        require(p,"admin","orchestrator","reviewer")
+        return strategic_intake(**kwargs)
+    routes["/v1/performance/intake"]=intake
+    if capabilities is not None:
+        routes.update({"/v1/capabilities/issue":capabilities.issue,"/v1/capabilities/revoke":capabilities.revoke})
     if vault is not None:
         routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
                        "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})
@@ -122,7 +146,7 @@ def application(kernel, identities, *, vault=None):
                 self.respond(500, {"error": "internal_error"})
     return Handler
 
-def serve(kernel, identities, port=8765, *, vault=None):
-    server = ThreadingHTTPServer(("127.0.0.1", port), application(kernel, identities, vault=vault))
+def serve(kernel, identities, port=8765, *, vault=None, capabilities=None):
+    server = ThreadingHTTPServer(("127.0.0.1", port), application(kernel, identities, vault=vault, capabilities=capabilities))
     with server:
         server.serve_forever()

@@ -13,6 +13,8 @@ def compile_context(kernel, p, query, *, max_chars, limit):
     keywords = terms(query)
     candidates = []
     with kernel.transaction(write=False) as db:
+        from .manifest import scope
+        scope(kernel,db,p)
         rows = db.execute("""
             SELECT m.* FROM memory m
             WHERE m.tenant=? AND m.state='trusted'
@@ -24,9 +26,12 @@ def compile_context(kernel, p, query, *, max_chars, limit):
         for row in rows:
             try:
                 authorize(p, row["path"], "read")
+                scope(kernel,db,p,"read",row["path"])
             except Denied:
                 continue
-            kernel._check_record(row)
+            from .freshness import current
+            if not current(kernel,db,p,row):
+                continue
             matched = keywords & terms(row["body"] + " " + row["path"])
             if matched:
                 candidates.append((len(matched), dict(row)))

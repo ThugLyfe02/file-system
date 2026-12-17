@@ -17,12 +17,23 @@ TABLES = {
     "object_refs": ("tenant","path","version","key_id","object_id","state","author","media_type","source","expires_ns"),
     "plan_runs": ("tenant","plan_id","creator","spec","spec_hash","state","reviewer"),
     "model_runs": ("tenant","run_id","subject","provider","request_hash","evidence","state","result"),
+    "agent_manifests": ("tenant","subject","version","manifest","manifest_hash","state","author","reviewer"),
+    "tenant_enforcement": ("tenant","enabled_ns","actor"),
+    "agent_holds": ("tenant","subject","state","actor","reason","updated_ns"),
+    "task_reviews": ("tenant","task_id","fence","subject","crew","reviewer","observed_ns","metrics","critical","evidence"),
+    "memory_proposals": ("tenant","proposal_id","author","spec","spec_hash","state","reviewer"),
+    "federation_bundles": ("tenant","bundle_id","direction","peer","bundle_digest","created_ns"),
+    "capability_grants": ("tenant","grant_id","subject","claims","token_hash","state"),
 }
 KEYS = {"memory": ("tenant", "path", "version"), "trust": ("tenant", "subject"),
         "budgets": ("tenant", "subject"), "calls": ("tenant", "call_id"),
         "tasks": ("tenant", "task_id"), "approvals": ("tenant", "approval_id"),
         "object_blobs": ("tenant","key_id","object_id"), "object_refs": ("tenant","path","version"),
-        "plan_runs": ("tenant","plan_id"), "model_runs": ("tenant","run_id")}
+        "plan_runs": ("tenant","plan_id"), "model_runs": ("tenant","run_id"),
+        "agent_manifests": ("tenant","subject","version"),"tenant_enforcement": ("tenant",),
+        "agent_holds": ("tenant","subject"),"task_reviews": ("tenant","task_id","fence"),
+        "memory_proposals": ("tenant","proposal_id"),"federation_bundles": ("tenant","bundle_id","direction"),
+        "capability_grants": ("tenant","grant_id")}
 
 def install(db):
     db.executescript("""

@@ -98,3 +98,19 @@ See [Phase 2 design and boundaries](docs/PHASE2.md) before upgrading an existing
 - Synthetic benchmark: `python scripts/benchmark.py --documents 100 --repetitions 20`; reports measured timing and labeled retrieval qualification, not production performance.
 
 See [Phase 3 design and operating boundaries](docs/PHASE3.md).
+
+## Phase 4 capabilities
+
+- **Versioned agent manifests:** independent activation, per-prefix perception and
+  write scopes, provider/service restrictions, strict tenant migration.
+- **Evidence-driven VIBE:** strategic intake, outcome-derived reliability and
+  efficiency, review completeness, independent suspension and crew rollups.
+- **Governed memory learning:** reviewed literal evidence consolidation with
+  TTL propagation, recursive freshness and claim-time evidence validation.
+- **Offline signed federation:** recipient-bound shared-memory export and
+  quarantined import with pinned peer keys and replay protection.
+- **Exact-action capabilities:** expiring one-use tickets bound to a worker,
+  request, call and lease fence, atomic with governed dispatch reservations.
+
+See [Phase 4 operator guidance](docs/PHASE4.md). The strict controls are opt-in
+for legacy tenants; federation is offline and does not supply encrypted transport.

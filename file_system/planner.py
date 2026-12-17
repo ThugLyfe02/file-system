@@ -94,7 +94,9 @@ class Planner:
                     raise Conflict("plan evidence changed")
                 if row["expires_ns"] is not None and row["expires_ns"]<=self.kernel.clock():
                     raise Conflict("plan evidence expired")
-                self.kernel._check_record(row)
+                from .freshness import current
+                if not current(self.kernel,db,p,row):
+                    raise Conflict("derived plan evidence stale")
 
     def propose(self,p,plan_id,steps,*,budget):
         require(p,"admin","orchestrator")
@@ -118,7 +120,9 @@ class Planner:
                     row=self.kernel._latest(db,p,path)
                     if not row or row["state"]!="trusted" or (row["expires_ns"] is not None and row["expires_ns"]<=self.kernel.clock()):
                         raise Conflict("plan evidence unavailable")
-                    self.kernel._check_record(row)
+                    from .freshness import current
+                    if not current(self.kernel,db,p,row):
+                        raise Conflict("derived plan evidence stale")
                     refs.append({"path":path,"version":row["version"],"digest":row["digest"]})
                 output.append(step|{"evidence":refs,"task_id":f"{plan_id}-{step['id']}"})
             spec={"plan_id":plan_id,"budget":budget,"planned_units":used,

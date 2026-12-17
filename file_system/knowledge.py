@@ -28,6 +28,8 @@ def resolve(kernel, p, subject, predicate, *, valid_at_ns=None, known_at_ns=None
     known_at = now if known_at_ns is None else integer(known_at_ns, 0, now)
     by_value = {}
     with kernel.transaction(write=False) as db:
+        from .manifest import scope
+        scope(kernel,db,p)
         # Transaction time is the write/promote event time. Select latest as known then.
         rows = db.execute("""SELECT m.* FROM memory m JOIN events e
                     ON e.tenant=m.tenant AND e.kind IN ('memory.write','memory.promote')
@@ -43,11 +45,14 @@ def resolve(kernel, p, subject, predicate, *, valid_at_ns=None, known_at_ns=None
             visited.add(path)
             try:
                 authorize(p, path, "read")
+                scope(kernel,db,p,"read",path)
             except Denied:
                 continue
             if row["state"] != "trusted" or (row["expires_ns"] is not None and row["expires_ns"] <= now):
                 continue
-            kernel._check_record(row)
+            from .freshness import current
+            if not current(kernel,db,p,row):
+                continue
             try:
                 fact = json.loads(row["body"])
                 if not isinstance(fact, dict) or fact.get("kind") != FACT_KIND:
