@@ -308,6 +308,12 @@ class Kernel:
                 raise Denied("task inaccessible")
             if p.role not in {"admin", "reviewer", "orchestrator"} and (p.role != "agent" or row["owner"] != p.subject):
                 raise Denied("task inaccessible")
+            if p.role=="agent":
+                from .manifest import scope
+                scope(self,db,p,"task")
+                if row["result"] is not None and row["state"]=="complete":
+                    from .workflow import validate_task_evidence
+                    validate_task_evidence(self,db,p,row)
             return {"task_id": task_id, "crew": row["crew"], "state": row["state"],
                     "attempts": row["attempts"], "fence": row["fence"],
                     "result": json.loads(row["result"]) if row["result"] else None}

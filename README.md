@@ -114,3 +114,16 @@ See [Phase 3 design and operating boundaries](docs/PHASE3.md).
 
 See [Phase 4 operator guidance](docs/PHASE4.md). The strict controls are opt-in
 for legacy tenants; federation is offline and does not supply encrypted transport.
+
+## Phase 5 capabilities
+
+- Paired deterministic stress simulation with common shocks, downside gates and
+  independent development/holdout qualification.
+- Repair desk for stale literal-evidence consolidations, with atomic review.
+- Historical eligible-memory reconstruction and typed decision dependency traces.
+- Manifest diff and adversarial policy probes; transparent performance warnings.
+- Exact robust allocation under prerequisite, budget and crew constraints.
+- PostgreSQL DAG queue proof with dependency failure propagation and idempotency.
+
+See [Phase 5 operator guidance](docs/PHASE5.md). All optimization endorsements are
+advisory; no external effect or automatic production policy deployment is enabled.

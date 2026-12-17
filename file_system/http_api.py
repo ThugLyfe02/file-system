@@ -47,6 +47,32 @@ def application(kernel, identities, *, vault=None, capabilities=None):
         "/v1/consolidation/review":consolidation.review,
         "/v1/memory/freshness":lambda p: report(kernel,p),
     })
+    from .improvement import ImprovementLab
+    from .repair import RepairDesk
+    from .decision_trace import explain_task,reconstruct
+    from .policy_lab import evaluate as policy_evaluate,effective
+    from .governance_signal import signals
+    from .allocation import allocate
+    from .counterfactual import compare
+    lab=ImprovementLab(kernel)
+    repair=RepairDesk(kernel)
+    def advisory(p,fn,**kwargs):
+        from .policy import require
+        require(p,"admin","reviewer","orchestrator")
+        return fn(**kwargs)
+    routes.update({
+        "/v1/experiments/compare":lambda p,**kw:advisory(p,compare,**kw),
+        "/v1/improvement/propose":lab.propose,"/v1/improvement/get":lab.get,
+        "/v1/improvement/qualify":lab.qualify,"/v1/improvement/endorse":lab.close,
+        "/v1/repair/scan":repair.scan,"/v1/repair/preview":repair.preview,
+        "/v1/repair/propose":repair.propose,"/v1/repair/review":repair.review,
+        "/v1/decisions/explain":lambda p,**kw:explain_task(kernel,p,**kw),
+        "/v1/memory/reconstruct":lambda p,**kw:reconstruct(kernel,p,**kw),
+        "/v1/policy/evaluate":lambda p,**kw:policy_evaluate(kernel,p,**kw),
+        "/v1/policy/effective":lambda p,**kw:effective(kernel,p,**kw),
+        "/v1/performance/signals":lambda p,**kw:signals(kernel,p,**kw),
+        "/v1/allocation/robust":lambda p,**kw:advisory(p,allocate,**kw),
+    })
     def intake(p,**kwargs):
         from .policy import require
         require(p,"admin","orchestrator","reviewer")

@@ -24,6 +24,8 @@ TABLES = {
     "memory_proposals": ("tenant","proposal_id","author","spec","spec_hash","state","reviewer"),
     "federation_bundles": ("tenant","bundle_id","direction","peer","bundle_digest","created_ns"),
     "capability_grants": ("tenant","grant_id","subject","claims","token_hash","state"),
+    "improvement_runs": ("tenant","experiment_id","author","spec","spec_hash","state","reviewer","report","report_hash"),
+    "repair_runs": ("tenant","repair_id","author","spec","spec_hash","state","reviewer"),
 }
 KEYS = {"memory": ("tenant", "path", "version"), "trust": ("tenant", "subject"),
         "budgets": ("tenant", "subject"), "calls": ("tenant", "call_id"),
@@ -33,7 +35,7 @@ KEYS = {"memory": ("tenant", "path", "version"), "trust": ("tenant", "subject"),
         "agent_manifests": ("tenant","subject","version"),"tenant_enforcement": ("tenant",),
         "agent_holds": ("tenant","subject"),"task_reviews": ("tenant","task_id","fence"),
         "memory_proposals": ("tenant","proposal_id"),"federation_bundles": ("tenant","bundle_id","direction"),
-        "capability_grants": ("tenant","grant_id")}
+        "capability_grants": ("tenant","grant_id"), "improvement_runs": ("tenant","experiment_id"), "repair_runs": ("tenant","repair_id")}
 
 def install(db):
     db.executescript("""

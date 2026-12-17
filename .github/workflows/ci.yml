@@ -42,7 +42,9 @@ jobs:
       - run: psql -h localhost -U postgres -d boundary -v ON_ERROR_STOP=1 -f infra/postgres/001_tenant_boundary.sql
       - run: psql -h localhost -U postgres -d boundary -v ON_ERROR_STOP=1 -f infra/postgres/test_boundary.sql
       - run: psql -h localhost -U postgres -d boundary -v ON_ERROR_STOP=1 -f infra/postgres/002_distributed_queue.sql
+      - run: psql -h localhost -U postgres -d boundary -v ON_ERROR_STOP=1 -f infra/postgres/003_dependency_queue.sql
       - run: psql -h localhost -U postgres -d boundary -v ON_ERROR_STOP=1 -f infra/postgres/test_distributed_queue.sql
+      - run: psql -h localhost -U postgres -d boundary -v ON_ERROR_STOP=1 -f infra/postgres/test_dependency_queue.sql
       - run: bash infra/postgres/test_concurrent_queue.sh
   console-browser:
     runs-on: ubuntu-latest

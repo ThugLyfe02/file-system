@@ -29,6 +29,29 @@ def submit(kernel, p, task_id, crew, payload, dependencies):
         kernel._event(db, p, "task.submit", {"task_id": task_id, "crew": crew, "dependencies": dependencies})
     return {"task_id": task_id, "state": "queued"}
 
+def validate_task_evidence(kernel,db,p,row):
+    """Check planned evidence at every lease boundary, not only initial claim."""
+    payload=json.loads(row["payload"])
+    if not isinstance(payload,dict) or "plan_id" not in payload:
+        return
+    from .policy import authorize
+    from .freshness import current
+    from .manifest import scope
+    refs=payload.get("evidence")
+    if not isinstance(refs,list) or len(refs)>20:
+        raise Conflict("invalid planned evidence")
+    try:
+        for ref in refs:
+            if not isinstance(ref,dict) or set(ref)!={"path","version","digest"}:
+                raise Conflict("invalid planned evidence")
+            authorize(p,ref["path"],"read")
+            scope(kernel,db,p,"read",ref["path"])
+            source=kernel._latest(db,p,ref["path"])
+            if not source or source["version"]!=ref["version"] or source["digest"]!=ref["digest"] or not current(kernel,db,p,source):
+                raise Conflict("plan evidence stale")
+    except (Invalid,TypeError,KeyError) as exc:
+        raise Conflict("invalid planned evidence") from exc
+
 def claim(kernel, p, lease_seconds):
     require(p, "agent")
     integer(lease_seconds, 1, 3600)
@@ -54,31 +77,14 @@ def claim(kernel, p, lease_seconds):
                 continue
             if not all(state == "complete" for state in states):
                 continue
-            # Plan-supplied evidence must be within the claiming agent's current scope.
-            payload=json.loads(row["payload"])
-            if isinstance(payload,dict) and "plan_id" in payload and isinstance(payload.get("evidence"),list):
-                stale=False
-                try:
-                    from .policy import authorize
-                    from .freshness import current
-                    for ref in payload["evidence"]:
-                        if not isinstance(ref,dict) or set(ref)!={"path","version","digest"}:
-                            stale=True
-                            break
-                        authorize(p,ref["path"],"read")
-                        scope(kernel,db,p,"read",ref["path"])
-                        source=kernel._latest(db,p,ref["path"])
-                        if not source or source["version"]!=ref["version"] or source["digest"]!=ref["digest"] or not current(kernel,db,p,source):
-                            stale=True
-                            break
-                except Denied:
-                    continue
-                except (Invalid,TypeError,KeyError):
-                    stale=True
-                if stale:
-                    db.execute("UPDATE tasks SET state='blocked',lease_ns=NULL WHERE tenant=? AND task_id=?",(p.tenant,row["task_id"]))
-                    kernel._event(db,p,"task.blocked",{"task_id":row["task_id"],"reason":"plan_evidence_stale"})
-                    continue
+            try:
+                validate_task_evidence(kernel,db,p,row)
+            except Denied:
+                continue
+            except Conflict:
+                db.execute("UPDATE tasks SET state='blocked',lease_ns=NULL WHERE tenant=? AND task_id=?",(p.tenant,row["task_id"]))
+                kernel._event(db,p,"task.blocked",{"task_id":row["task_id"],"reason":"plan_evidence_stale"})
+                continue
             fence = row["fence"]+1
             lease = now+lease_seconds*10**9
             db.execute("UPDATE tasks SET state='running', owner=?, fence=?, lease_ns=?,attempts=attempts+1 WHERE tenant=? AND task_id=?",
@@ -103,6 +109,8 @@ def complete(kernel, p, task_id, fence, result, *, failed=False):
             raise Denied("task inaccessible")
         if row["state"] != "running" or row["fence"] != fence or row["lease_ns"] <= kernel.clock():
             raise Conflict("stale task lease")
+        if not failed:
+            validate_task_evidence(kernel,db,p,row)
         state = "failed" if failed else "complete"
         db.execute("UPDATE tasks SET state=?,result=?,lease_ns=NULL WHERE tenant=? AND task_id=?",
                    (state, data, p.tenant, task_id))
@@ -120,6 +128,7 @@ def active_lease(kernel,db,p,task_id,fence):
         raise Denied("task inaccessible")
     if row["state"]!="running" or row["fence"]!=fence or row["lease_ns"]<=kernel.clock():
         raise Conflict("stale task lease")
+    validate_task_evidence(kernel,db,p,row)
     return row
 
 def renew(kernel,p,task_id,fence,lease_seconds):

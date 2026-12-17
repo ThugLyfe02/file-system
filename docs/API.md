@@ -36,3 +36,10 @@ Checkpoint keys are never accepted by the HTTP endpoint. Use Kernel.checkpoint a
 See [Phase 4](PHASE4.md) for the explicit agent manifest, performance, memory
 consolidation, freshness and capability endpoints, parameter contracts, authorization
 rules and rollout steps. Offline federation is deliberately not exposed over HTTP.
+
+## Phase 5 intelligence control plane
+
+See [Phase 5](PHASE5.md) for experiment, independent qualification, repair,
+decision reconstruction, policy verification, governance warning and robust
+allocation contracts. All simulation, allocation and policy evaluation routes
+are non-effectful; operator mutation routes still use independent review.

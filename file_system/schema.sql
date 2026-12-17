@@ -103,3 +103,13 @@ CREATE TABLE IF NOT EXISTS capability_grants(
  claims TEXT NOT NULL, token_hash TEXT NOT NULL, state TEXT NOT NULL,
  PRIMARY KEY(tenant,grant_id)
 );
+CREATE TABLE IF NOT EXISTS improvement_runs(
+ tenant TEXT NOT NULL, experiment_id TEXT NOT NULL, author TEXT NOT NULL,
+ spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL, reviewer TEXT,
+ report TEXT, report_hash TEXT, PRIMARY KEY(tenant,experiment_id)
+);
+CREATE TABLE IF NOT EXISTS repair_runs(
+ tenant TEXT NOT NULL, repair_id TEXT NOT NULL, author TEXT NOT NULL,
+ spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL, reviewer TEXT,
+ PRIMARY KEY(tenant,repair_id)
+);
