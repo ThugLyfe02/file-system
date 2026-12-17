@@ -71,3 +71,13 @@ interventions, policy mutation testing, knowledge-health indicators and offline
 signed decision/aggregate learning exchange. Full unified PostgreSQL storage,
 external-effect recovery, empirical rollout calibration, production operations
 and statistical/formal assurance remain independent gates.
+
+## Phase 7: irreversible-effect safety and challenge qualification
+
+Implemented in the local reference kernel: independent effect commit domain,
+durable intent, authenticated receipt, terminal tombstone, no blind replay,
+six-family synthetic qualification, strict rollout gate and offline
+exact-witness reconstruction. See [Phase 7](PHASE7.md). Remaining work is
+multi-host target durability, production adapter contracts, independent
+external witnesses, real-world controlled evaluation and unified PostgreSQL
+migration; none is implied by the local reference implementation.

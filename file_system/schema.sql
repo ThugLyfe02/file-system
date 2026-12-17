@@ -144,3 +144,18 @@ CREATE TABLE IF NOT EXISTS learning_bundles(
  content TEXT NOT NULL, bundle_hash TEXT NOT NULL, state TEXT NOT NULL, author TEXT NOT NULL, reviewer TEXT,
  PRIMARY KEY(tenant,bundle_id,direction)
 );
+CREATE TABLE IF NOT EXISTS effect_outbox(
+ tenant TEXT NOT NULL,effect_id TEXT NOT NULL,subject TEXT NOT NULL,crew TEXT NOT NULL,
+ task_id TEXT NOT NULL,task_fence INTEGER NOT NULL,sink TEXT NOT NULL,key_id TEXT NOT NULL,
+ spec TEXT NOT NULL,request_hash TEXT NOT NULL,manifest_hash TEXT NOT NULL,state TEXT NOT NULL,
+ dispatch_fence INTEGER NOT NULL,dispatcher TEXT,dispatch_until_ns INTEGER,receipt TEXT,reason TEXT,
+ deadline_ns INTEGER NOT NULL,PRIMARY KEY(tenant,effect_id)
+);
+CREATE INDEX IF NOT EXISTS effect_task ON effect_outbox(tenant,task_id,task_fence,state);
+
+CREATE TABLE IF NOT EXISTS qualification_runs(
+ tenant TEXT NOT NULL,qualification_id TEXT NOT NULL,experiment_id TEXT NOT NULL,
+ author TEXT NOT NULL,spec TEXT NOT NULL,spec_hash TEXT NOT NULL,state TEXT NOT NULL,
+ reviewer TEXT,report TEXT,report_hash TEXT,created_ns INTEGER NOT NULL,
+ PRIMARY KEY(tenant,qualification_id),UNIQUE(tenant,experiment_id)
+);

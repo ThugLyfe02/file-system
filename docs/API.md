@@ -51,3 +51,27 @@ incident review, recovery verification, circuit status, workload calibration,
 interventions, policy mutation and knowledge-health endpoints. Decision and
 aggregate learning signatures are deliberately offline APIs. No key upload or
 external execution endpoint is added.
+
+## Phase 7: effects and multi-scenario qualification
+
+Effects are disabled unless the server is configured with all three:
+`--effect-db PATH --effect-key PRIVATE_BINARY_KEY --effect-sink-id NAME`.
+The target must use a separate database. The private key must contain at
+least 32 bytes and must not be group/world accessible.
+
+| POST path | Arguments | Roles |
+|---|---|---|
+| /v1/effects/enqueue | effect_id, task_id, fence, payload, approval_id, optional ttl_seconds | agent |
+| /v1/effects/status | effect_id | owner agent, admin, reviewer, orchestrator |
+| /v1/effects/dispatch | effect_id, optional lease_seconds | admin, orchestrator |
+| /v1/effects/contain | effect_id, reason | admin, reviewer, orchestrator |
+| /v1/effects/reconcile | effect_id, reason | independent admin or reviewer |
+| /v1/qualification/register | qualification_id, experiment_id, cases, optional trials | independent admin or reviewer |
+| /v1/qualification/evaluate | qualification_id, spec_hash, seed, reason | distinct admin or reviewer |
+| /v1/qualification/status | qualification_id | admin, reviewer, orchestrator |
+
+The existing approval endpoint must bind the effect-local service and exact
+envelope (see Phase 7). The general service gateway cannot dispatch this
+target. The existing RSI start endpoint accepts an optional qualification_id;
+it is required for strict tenants. Ops summary includes effects and
+qualification state counts. Rebuild is deliberately offline-only.

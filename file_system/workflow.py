@@ -112,6 +112,8 @@ def complete(kernel, p, task_id, fence, result, *, failed=False):
             raise Conflict("stale task lease")
         if not failed:
             validate_task_evidence(kernel,db,p,row)
+            if db.execute("SELECT 1 FROM effect_outbox WHERE tenant=? AND task_id=? AND task_fence=? AND state<>'confirmed' LIMIT 1",(p.tenant,task_id,fence)).fetchone():
+                raise Conflict("task has unconfirmed effect intent")
         state = "failed" if failed else "complete"
         db.execute("UPDATE tasks SET state=?,result=?,lease_ns=NULL WHERE tenant=? AND task_id=?",
                    (state, data, p.tenant, task_id))

@@ -33,15 +33,15 @@ def _dispatches(db,p,row):
     # concurrent work, but prevents unsafe replay when binding is absent.
     after=claim["seq"] if claim else 2**63-1
     events=db.execute("""SELECT seq,kind,payload,digest FROM events WHERE tenant=? AND (
-      (kind='service.reserve' AND json_extract(payload,'$.task_id')=? AND json_extract(payload,'$.fence')=?)
+      (kind IN ('service.reserve','effect.reserve') AND json_extract(payload,'$.task_id')=? AND json_extract(payload,'$.fence')=?)
       OR (seq>? AND actor=? AND (
           (kind='service.reserve' AND json_extract(payload,'$.task_id') IS NULL) OR kind='inference.reserve')))
       ORDER BY seq LIMIT 101""",(p.tenant,row["task_id"],row["fence"],after,row["owner"])).fetchall()
     output=[]
     for event in events[:100]:
         payload=json.loads(event["payload"])
-        output.append({"kind":"calls" if event["kind"]=="service.reserve" else "model_runs",
-                       "resource":payload.get("call_id",payload.get("run_id")),"event_digest":event["digest"]})
+        output.append({"kind":{"service.reserve":"calls","effect.reserve":"effect_outbox","inference.reserve":"model_runs"}[event["kind"]],
+                       "resource":payload.get("call_id",payload.get("run_id",payload.get("effect_id"))),"event_digest":event["digest"]})
     return output,len(events)>100
 
 def recover_expired(kernel,db,p,*,crew=None,limit=64):
@@ -122,6 +122,8 @@ class Healing:
             # Check all live crew epochs first; no expired canary gets a new claim.
             for row in db.execute("SELECT crew FROM rsi_rollouts WHERE tenant=? AND state IN ('canary','promoted')",(p.tenant,)).fetchall():
                 checkpoint(self.kernel,db,p,row["crew"])
+            from .outbox import sweep as effect_sweep
+            actions.extend(effect_sweep(self.kernel,db,p,limit=limit))
             actions.extend(recover_expired(self.kernel,db,p,limit=limit))
             rows=db.execute("""SELECT * FROM tasks WHERE tenant=? AND task_id>? AND state IN ('queued','running')
                               ORDER BY task_id LIMIT ?""",(p.tenant,after,limit+1)).fetchall()
@@ -259,6 +261,11 @@ class Healing:
                 if evidence["details"].get("dispatch_list_truncated"):
                     raise Conflict("too many dispatches; retained for manual investigation")
                 for ref in evidence["details"].get("dispatches",[]):
+                    if ref.get("kind")=="effect_outbox":
+                        effect=db.execute("SELECT state FROM effect_outbox WHERE tenant=? AND effect_id=?",(p.tenant,ref["resource"])).fetchone()
+                        if not effect or effect["state"] not in {"confirmed","confirmed_stale","sealed"}:
+                            raise Conflict("task effect remains unresolved")
+                        continue
                     if ref.get("kind")=="model_runs":
                         call=db.execute("SELECT state FROM model_runs WHERE tenant=? AND run_id=?",(p.tenant,ref["resource"])).fetchone()
                     else:

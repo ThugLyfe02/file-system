@@ -41,6 +41,9 @@ def main():
     server.add_argument("--port", type=int, default=8765)
     server.add_argument("--artifact-keys", help="Optional private key-ring JSON path")
     server.add_argument("--capability-key", help="Optional private binary capability HMAC key")
+    server.add_argument("--effect-db")
+    server.add_argument("--effect-key",help="Private binary HMAC receipt key")
+    server.add_argument("--effect-sink-id")
     heal=commands.add_parser("heal",help="Run tenant-scoped watchdog as an explicitly trusted host operator")
     heal.add_argument("--database",required=True)
     heal.add_argument("--tenant",required=True)
@@ -78,7 +81,20 @@ def main():
         if args.capability_key:
             from .capability import CapabilityBroker
             capabilities=CapabilityBroker.load(kernel,args.capability_key)
-        serve(kernel, TokenDirectory.load(args.identities), args.port,vault=vault,capabilities=capabilities)
+        outbox=None
+        options=(args.effect_db,args.effect_key,args.effect_sink_id)
+        if any(options):
+            if not all(options):
+                parser.error("all three effect configuration options required")
+            from .effect_sink import EffectSink
+            from .outbox import Outbox
+            keypath=Path(args.effect_key)
+            if keypath.stat().st_mode & 0o077:
+                parser.error("effect key must be private")
+            if Path(args.effect_db).resolve()==Path(args.database).resolve():
+                parser.error("effect DB must be separate")
+            outbox=Outbox(kernel,EffectSink(args.effect_db,args.effect_sink_id,keypath.read_bytes(),clock=kernel.clock))
+        serve(kernel, TokenDirectory.load(args.identities), args.port,vault=vault,capabilities=capabilities,outbox=outbox)
 
 if __name__ == "__main__":
     main()

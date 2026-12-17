@@ -4,6 +4,12 @@ from .kernel import digest,integer
 from .manifest import validate,latest,scope
 from .policy import require,identifier,canonical_path,authorize,Principal,Denied,Invalid,IntegrityError
 from .gateway import local_services
+from types import SimpleNamespace
+
+def _services():
+    from .outbox import SERVICE,CREWS
+    return {s.name:s for s in local_services()} | {SERVICE:SimpleNamespace(crews=CREWS)}
+
 from .inference import InferenceBroker
 
 def _prefix(value,prefix):
@@ -30,7 +36,7 @@ def evaluate(kernel,p,manifest,*,probes):
     identity=Principal(p.tenant,subject,"agent",crew)
     if not isinstance(probes,list) or len(probes)>250:
         raise Invalid("up to 250 explicit probes")
-    services={s.name:s for s in local_services()}
+    services=_services()
     providers=InferenceBroker(kernel).providers
     findings=[]
     for mode in ("read","write"):
@@ -124,7 +130,7 @@ def effective(kernel,p,subject,*,operation,resource=None):
             raise Invalid("invalid operation")
         try:
             scope(kernel,db,identity,operation,resource)
-            services={s.name:s for s in local_services()}
+            services=_services()
             providers=InferenceBroker(kernel).providers
             if not _decision(identity,spec,operation,resource,services,providers):
                 raise Denied("registry or namespace denied")

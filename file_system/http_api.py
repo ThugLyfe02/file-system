@@ -8,7 +8,7 @@ from .kernel import canonical
 
 MAX_REQUEST = 128_000
 
-def application(kernel, identities, *, vault=None, capabilities=None):
+def application(kernel, identities, *, vault=None, capabilities=None, outbox=None):
     gateway = Gateway(kernel, local_services(),capabilities=capabilities)
     from .inference import InferenceBroker
     from .planner import Planner
@@ -98,6 +98,15 @@ def application(kernel, identities, *, vault=None, capabilities=None):
     routes["/v1/performance/intake"]=intake
     if capabilities is not None:
         routes.update({"/v1/capabilities/issue":capabilities.issue,"/v1/capabilities/revoke":capabilities.revoke})
+    if outbox is not None:
+        routes.update({"/v1/effects/enqueue":outbox.enqueue,"/v1/effects/status":outbox.status,
+                       "/v1/effects/dispatch":outbox.dispatch,"/v1/effects/contain":outbox.contain,
+                       "/v1/effects/reconcile":outbox.reconcile})
+    from .qualification import Qualification
+    qualification=Qualification(kernel)
+    routes.update({"/v1/qualification/register":qualification.register,
+                   "/v1/qualification/evaluate":qualification.evaluate,
+                   "/v1/qualification/status":qualification.status})
     if vault is not None:
         routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
                        "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})
@@ -190,7 +199,7 @@ def application(kernel, identities, *, vault=None, capabilities=None):
                 self.respond(500, {"error": "internal_error"})
     return Handler
 
-def serve(kernel, identities, port=8765, *, vault=None, capabilities=None):
-    server = ThreadingHTTPServer(("127.0.0.1", port), application(kernel, identities, vault=vault, capabilities=capabilities))
+def serve(kernel, identities, port=8765, *, vault=None, capabilities=None, outbox=None):
+    server = ThreadingHTTPServer(("127.0.0.1", port), application(kernel, identities, vault=vault, capabilities=capabilities,outbox=outbox))
     with server:
         server.serve_forever()

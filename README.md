@@ -143,3 +143,13 @@ advisory; no external effect or automatic production policy deployment is enable
   signed decision/aggregate learning evidence.
 
 See [Phase 6](docs/PHASE6.md) for operator contracts and explicit limitations.
+
+### Phase 7 — independently recoverable effects and challenge-qualified RSI
+
+- Durable effect outbox, exact approvals and budget admission, independent
+  fenced dispatch, authenticated target receipts and atomic no-effect seals.
+- Precommitted six-family scheduler challenge suites with fail-closed
+  qualification and strict-tenant rollout admission.
+- Offline witnessed projection reconstruction and finite interleaving model.
+
+See [Phase 7](docs/PHASE7.md) for protocols, failure windows and limitations.

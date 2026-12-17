@@ -211,7 +211,7 @@ class RSI:
     def __init__(self,kernel):
         self.kernel=kernel
 
-    def start(self,p,rollout_id,experiment_id,crew,*,canary_claims=3,promoted_claims=20,max_pending=1,ttl_seconds=3600,predecessor=None):
+    def start(self,p,rollout_id,experiment_id,crew,*,canary_claims=3,promoted_claims=20,max_pending=1,ttl_seconds=3600,predecessor=None,qualification_id=None):
         require(p,"admin")
         identifier(rollout_id)
         identifier(experiment_id)
@@ -238,6 +238,8 @@ class RSI:
             if not previous and predecessor is not None:
                 raise Conflict("predecessor unavailable")
             generation=previous["generation"]+1 if previous else 1
+            from .qualification import release_evidence
+            qualification=release_evidence(self.kernel,db,p,experiment_id,qualification_id)
             baseline=_baseline(self.kernel,db,p,crew)
             predecessor_evidence=None
             if previous:
@@ -247,7 +249,7 @@ class RSI:
                 predecessor_evidence=digest({"spec":previous["spec_hash"],"state":previous["state"],
                                              "observations":_observe(self.kernel,db,p,previous)})
             spec={"experiment_id":experiment_id,"experiment_digest":exp["spec_hash"],"report_digest":exp["report_hash"],
-                  "baseline":baseline,"candidate":"density","canary_claims":canary_claims,
+                  "baseline":baseline,"candidate":"density","qualification":qualification,"canary_claims":canary_claims,
                   "promoted_claims":promoted_claims,"max_pending":max_pending,"predecessor":predecessor,"predecessor_evidence":predecessor_evidence}
             checksum=digest(spec)
             now=self.kernel.clock()
