@@ -68,6 +68,8 @@ class Gateway:
                 raise Denied("trust evaluation expired")
             from .vibe import require_current_evidence
             require_current_evidence(self.kernel,db,p,spec.minimum_level)
+            from .circuit import admit
+            admit(self.kernel,db,p,"service",service,call_id)
             if spec.approval_required:
                 from .approvals import consume
                 consume(self.kernel,db,p,approval_id,service,request_hash)
@@ -95,8 +97,11 @@ class Gateway:
             encoded = bounded_text(canonical(result), 32_000)
         except Exception:
             with self.kernel.transaction() as db:
-                db.execute("UPDATE calls SET state='indeterminate' WHERE tenant=? AND call_id=? AND state='reserved'",
+                changed=db.execute("UPDATE calls SET state='indeterminate' WHERE tenant=? AND call_id=? AND state='reserved'",
                            (p.tenant, call_id))
+                if changed.rowcount:
+                    from .circuit import failure
+                    failure(self.kernel,db,p,"service",service,call_id)
                 self.kernel._event(db, p, "service.indeterminate", {"call_id": call_id})
             raise Conflict("dispatch outcome uncertain; reservation retained") from None
         try:
@@ -109,11 +114,16 @@ class Gateway:
                                      (encoded, p.tenant, call_id))
                 if updated.rowcount != 1:
                     raise Conflict("reservation changed")
+                from .circuit import success
+                success(self.kernel,db,p,"service",service,call_id)
                 self.kernel._event(db, p, "service.complete", {"call_id": call_id, "result_digest": digest(result)})
         except (Denied,Conflict):
             with self.kernel.transaction() as db:
-                db.execute("UPDATE calls SET state='indeterminate' WHERE tenant=? AND call_id=? AND state='reserved'",
+                changed=db.execute("UPDATE calls SET state='indeterminate' WHERE tenant=? AND call_id=? AND state='reserved'",
                            (p.tenant,call_id))
+                if changed.rowcount:
+                    from .circuit import failure
+                    failure(self.kernel,db,p,"service",service,call_id)
                 self.kernel._event(db,p,"service.indeterminate",{"call_id":call_id,"reason":"post_dispatch_authorization_changed"})
             raise Conflict("dispatch authorization changed; reservation retained") from None
         return {"state": "complete", "result": result, "replayed": False}

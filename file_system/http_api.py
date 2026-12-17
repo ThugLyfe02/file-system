@@ -73,6 +73,24 @@ def application(kernel, identities, *, vault=None, capabilities=None):
         "/v1/performance/signals":lambda p,**kw:signals(kernel,p,**kw),
         "/v1/allocation/robust":lambda p,**kw:advisory(p,allocate,**kw),
     })
+    from .circuit import status as circuit_status
+    from .rsi import RSI
+    from .healing import Healing
+    from .digital_twin import profile,intervene
+    from .mutation_lab import mutation_test
+    from .knowledge_health import inspect as knowledge_inspect
+    rsi=RSI(kernel)
+    healing=Healing(kernel)
+    routes.update({
+        "/v1/healing/circuits":lambda p:circuit_status(kernel,p),
+        "/v1/rsi/start":rsi.start,"/v1/rsi/status":rsi.status,"/v1/rsi/promote":rsi.promote,"/v1/rsi/stop":rsi.stop,
+        "/v1/healing/sweep":healing.sweep,"/v1/healing/incidents":healing.list,"/v1/healing/close":healing.close,
+        "/v1/healing/verify-recovery":healing.verify_recovery,"/v1/healing/attest-shutdown":healing.attest_worker_stopped,"/v1/healing/reconcile-inference":healing.reconcile_inference,
+        "/v1/twin/profile":lambda p,**kw:profile(kernel,p,**kw),
+        "/v1/twin/intervene":lambda p,**kw:advisory(p,intervene,**kw),
+        "/v1/policy/mutate":lambda p,**kw:mutation_test(kernel,p,**kw),
+        "/v1/knowledge/health":lambda p,**kw:knowledge_inspect(kernel,p,**kw),
+    })
     def intake(p,**kwargs):
         from .policy import require
         require(p,"admin","orchestrator","reviewer")

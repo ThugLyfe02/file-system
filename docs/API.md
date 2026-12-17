@@ -43,3 +43,11 @@ See [Phase 5](PHASE5.md) for experiment, independent qualification, repair,
 decision reconstruction, policy verification, governance warning and robust
 allocation contracts. All simulation, allocation and policy evaluation routes
 are non-effectful; operator mutation routes still use independent review.
+
+## Phase 6 runtime improvement and healing
+
+See [Phase 6](PHASE6.md) for RSI activation/promotion/rollback, healing sweep,
+incident review, recovery verification, circuit status, workload calibration,
+interventions, policy mutation and knowledge-health endpoints. Decision and
+aggregate learning signatures are deliberately offline APIs. No key upload or
+external execution endpoint is added.

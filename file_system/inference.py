@@ -138,6 +138,8 @@ class InferenceBroker:
                 raise Denied("insufficient current evaluated trust")
             from .vibe import require_current_evidence
             require_current_evidence(self.kernel,db,p,spec.minimum_level)
+            from .circuit import admit
+            admit(self.kernel,db,p,"provider",provider,run_id)
             debit=db.execute("UPDATE budgets SET remaining=remaining-? WHERE tenant=? AND subject=? AND remaining>=?",
                              (spec.units,p.tenant,p.subject,spec.units))
             if debit.rowcount!=1:
@@ -158,11 +160,16 @@ class InferenceBroker:
                                    (encoded,p.tenant,run_id))
                 if updated.rowcount!=1:
                     raise Conflict("inference reservation changed")
+                from .circuit import success
+                success(self.kernel,db,p,"provider",provider,run_id)
                 self.kernel._event(db,p,"inference.complete",{"run_id":run_id,"result_digest":digest(verified)})
         except Exception:
             with self.kernel.transaction() as db:
-                db.execute("UPDATE model_runs SET state='indeterminate' WHERE tenant=? AND run_id=? AND state='reserved'",
+                changed=db.execute("UPDATE model_runs SET state='indeterminate' WHERE tenant=? AND run_id=? AND state='reserved'",
                            (p.tenant,run_id))
+                if changed.rowcount:
+                    from .circuit import failure
+                    failure(self.kernel,db,p,"provider",provider,run_id)
                 self.kernel._event(db,p,"inference.indeterminate",{"run_id":run_id})
             raise Conflict("inference failed validation; reservation retained") from None
         return {"run_id":run_id,"result":verified,"replayed":False}

@@ -127,3 +127,19 @@ for legacy tenants; federation is offline and does not supply encrypted transpor
 
 See [Phase 5 operator guidance](docs/PHASE5.md). All optimization endorsements are
 advisory; no external effect or automatic production policy deployment is enabled.
+
+## Phase 6 capabilities
+
+- **Bounded runtime RSI:** independently reviewed scheduler changes, actual
+  exposure records, finite canary/promotion epochs, automatic rollback and
+  evidence-linked recursive generations.
+- **Transactional self-healing:** expired-lease recovery, cautious containment
+  of dispatch ambiguity, independently verified recovery, durable incident desk
+  and supervised host watchdog.
+- **Persistent adapter circuit breakers:** open/half-open/closed with
+  single-flight recovery admission and stale reservation safeguards.
+- **Advanced evidence:** sealed workload profiles, paired synthetic
+  interventions, policy mutation tests, knowledge-health scanning and
+  signed decision/aggregate learning evidence.
+
+See [Phase 6](docs/PHASE6.md) for operator contracts and explicit limitations.

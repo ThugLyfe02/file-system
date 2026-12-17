@@ -60,3 +60,14 @@ observed governance trend indicators, execution-time evidence validation and
 a dependency-aware distributed queue reference. Next gates: empirical scenario
 calibration, independent real workload corpora, full transactional PostgreSQL
 kernel migration, policy formalization beyond bounded probes and managed key rotation.
+
+## Phase 6 increment
+
+Implemented bounded actual scheduler adaptation, independently governed canary
+and promotion, persistent automatic rollback, generation chaining, durable
+incident recovery and independent verification, ambiguous-dispatch fencing,
+persistent adapter breakers, chronological workload profiles, model-relative
+interventions, policy mutation testing, knowledge-health indicators and offline
+signed decision/aggregate learning exchange. Full unified PostgreSQL storage,
+external-effect recovery, empirical rollout calibration, production operations
+and statistical/formal assurance remain independent gates.

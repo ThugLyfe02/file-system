@@ -113,3 +113,34 @@ CREATE TABLE IF NOT EXISTS repair_runs(
  spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL, reviewer TEXT,
  PRIMARY KEY(tenant,repair_id)
 );
+CREATE TABLE IF NOT EXISTS rsi_rollouts(
+ tenant TEXT NOT NULL, rollout_id TEXT NOT NULL, crew TEXT NOT NULL, generation INTEGER NOT NULL,
+ experiment_id TEXT NOT NULL, spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL,
+ author TEXT NOT NULL, expires_ns INTEGER NOT NULL, reviewer TEXT, reason TEXT,
+ PRIMARY KEY(tenant,rollout_id), UNIQUE(tenant,experiment_id), UNIQUE(tenant,crew,generation)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rsi_one_live_crew ON rsi_rollouts(tenant,crew) WHERE state IN ('canary','promoted');
+CREATE TABLE IF NOT EXISTS rsi_observations(
+ tenant TEXT NOT NULL, rollout_id TEXT NOT NULL, task_id TEXT NOT NULL, fence INTEGER NOT NULL,
+ stage TEXT NOT NULL, claimed_ns INTEGER NOT NULL,
+ PRIMARY KEY(tenant,rollout_id,task_id,fence),
+ FOREIGN KEY(tenant,rollout_id) REFERENCES rsi_rollouts(tenant,rollout_id)
+);
+CREATE INDEX IF NOT EXISTS rsi_task_samples ON rsi_observations(tenant,task_id,fence);
+CREATE TABLE IF NOT EXISTS healing_incidents(
+ tenant TEXT NOT NULL, incident_id TEXT NOT NULL, kind TEXT NOT NULL, resource TEXT NOT NULL,
+ fence INTEGER NOT NULL, reason TEXT NOT NULL, state TEXT NOT NULL, evidence TEXT NOT NULL,
+ evidence_hash TEXT NOT NULL, opened_ns INTEGER NOT NULL, reviewer TEXT, resolution TEXT,
+ PRIMARY KEY(tenant,incident_id)
+);
+CREATE INDEX IF NOT EXISTS healing_resource ON healing_incidents(tenant,kind,resource,reason);
+CREATE TABLE IF NOT EXISTS adapter_circuits(
+ tenant TEXT NOT NULL, kind TEXT NOT NULL, adapter TEXT NOT NULL, state TEXT NOT NULL,
+ failures INTEGER NOT NULL, retry_ns INTEGER NOT NULL, updated_ns INTEGER NOT NULL, probe_id TEXT,
+ PRIMARY KEY(tenant,kind,adapter)
+);
+CREATE TABLE IF NOT EXISTS learning_bundles(
+ tenant TEXT NOT NULL, bundle_id TEXT NOT NULL, direction TEXT NOT NULL, peer TEXT NOT NULL,
+ content TEXT NOT NULL, bundle_hash TEXT NOT NULL, state TEXT NOT NULL, author TEXT NOT NULL, reviewer TEXT,
+ PRIMARY KEY(tenant,bundle_id,direction)
+);

@@ -41,9 +41,33 @@ def main():
     server.add_argument("--port", type=int, default=8765)
     server.add_argument("--artifact-keys", help="Optional private key-ring JSON path")
     server.add_argument("--capability-key", help="Optional private binary capability HMAC key")
+    heal=commands.add_parser("heal",help="Run tenant-scoped watchdog as an explicitly trusted host operator")
+    heal.add_argument("--database",required=True)
+    heal.add_argument("--tenant",required=True)
+    heal.add_argument("--subject",required=True)
+    heal.add_argument("--interval",type=int,default=30)
+    heal.add_argument("--iterations",type=int,default=1,help="0 runs continuously until interrupted")
     args = parser.parse_args()
     if args.command == "demo":
         demo()
+    elif args.command=="heal":
+        import time
+        from .healing import Healing
+        from .kernel import integer
+        integer(args.interval,1,3600)
+        integer(args.iterations,0,1000000)
+        kernel=Kernel(args.database)
+        operator=Principal(args.tenant,args.subject,"admin")
+        desk=Healing(kernel)
+        count=0
+        cursor=""
+        while args.iterations==0 or count<args.iterations:
+            result=desk.sweep(operator,after=cursor)
+            print(json.dumps(result),flush=True)
+            cursor=result["next_after"] or ""
+            count+=1
+            if args.iterations==0 or count<args.iterations:
+                time.sleep(args.interval)
     else:
         kernel=Kernel(args.database)
         vault=None

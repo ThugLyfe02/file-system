@@ -59,15 +59,14 @@ def claim(kernel, p, lease_seconds):
         from .manifest import scope
         scope(kernel,db,p,"task")
         now = kernel.clock()
-        # Expired leases that exhausted their retry allowance are terminal.
-        expired = db.execute("SELECT task_id FROM tasks WHERE tenant=? AND state='running' AND lease_ns<=? AND attempts>=?",
-                             (p.tenant, now, MAX_ATTEMPTS)).fetchall()
-        for row in expired:
-            db.execute("UPDATE tasks SET state='failed',lease_ns=NULL WHERE tenant=? AND task_id=?",
-                       (p.tenant, row["task_id"]))
-            kernel._event(db, p, "task.exhausted", {"task_id": row["task_id"]})
-        rows = db.execute("SELECT * FROM tasks WHERE tenant=? AND crew=? AND (state='queued' OR (state='running' AND lease_ns<=?)) ORDER BY task_id",
-                          (p.tenant, p.crew, now)).fetchall()
+        from .rsi import checkpoint
+        from .healing import recover_expired
+        checkpoint(kernel,db,p,p.crew)
+        recover_expired(kernel,db,p,crew=p.crew)
+        rows = db.execute("SELECT * FROM tasks WHERE tenant=? AND crew=? AND state='queued' ORDER BY task_id",
+                          (p.tenant, p.crew)).fetchall()
+        from .rsi import order_candidates,record_claim
+        rows,rollout,exposed=order_candidates(kernel,db,p,rows)
         for row in rows:
             states = [db.execute("SELECT state FROM tasks WHERE tenant=? AND task_id=?", (p.tenant, d)).fetchone()["state"]
                       for d in json.loads(row["dependencies"])]
@@ -90,6 +89,8 @@ def claim(kernel, p, lease_seconds):
             db.execute("UPDATE tasks SET state='running', owner=?, fence=?, lease_ns=?,attempts=attempts+1 WHERE tenant=? AND task_id=?",
                        (p.subject, fence, lease, p.tenant, row["task_id"]))
             kernel._event(db, p, "task.claim", {"task_id": row["task_id"], "fence": fence, "lease_ns": lease})
+            if rollout is not None and row["task_id"] in exposed:
+                record_claim(kernel,db,p,rollout,row["task_id"],fence)
             return {"task_id": row["task_id"], "payload": json.loads(row["payload"]),
                     "fence": fence, "lease_ns": lease}
         return None
@@ -116,6 +117,8 @@ def complete(kernel, p, task_id, fence, result, *, failed=False):
                    (state, data, p.tenant, task_id))
         from .kernel import digest
         kernel._event(db, p, "task.finish", {"task_id": task_id, "fence": fence, "state": state, "result_digest": digest(result)})
+        from .rsi import checkpoint
+        checkpoint(kernel,db,p,row["crew"])
         return {"task_id": task_id, "state": state}
 
 def active_lease(kernel,db,p,task_id,fence):
@@ -152,4 +155,6 @@ def cancel(kernel,p,task_id,reason):
         db.execute("UPDATE tasks SET state='canceled',lease_ns=NULL,fence=fence+1 WHERE tenant=? AND task_id=?",
                    (p.tenant,task_id))
         kernel._event(db,p,"task.cancel",{"task_id":task_id,"reason":reason})
+        from .rsi import checkpoint
+        checkpoint(kernel,db,p,row["crew"])
     return {"task_id":task_id,"state":"canceled"}

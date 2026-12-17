@@ -70,6 +70,8 @@ class Performance:
               (p.tenant,task["owner"],self.kernel.clock()-DAY)).fetchone()[0]
             if severity=="critical" or governance<70 or recent>=3:
                 self._hold(db,p,task["owner"],"critical_or_governance_circuit_breaker")
+            from .rsi import checkpoint
+            checkpoint(self.kernel,db,p,task["crew"])
             return {"task_id":task_id,"subject":task["owner"],"metrics":metrics,"elapsed_ns":elapsed,
                     "circuit_breaker":severity=="critical" or governance<70 or recent>=3}
 

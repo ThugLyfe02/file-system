@@ -58,6 +58,9 @@ function render(data){
   bars("knowledge",data.current_memory,["trusted"],["quarantined"]);
   bars("models",data.models,["complete"],["reserved","indeterminate"]);
   bars("plans",data.plans,["approved","committed"],["proposed"]);
+  bars("rollouts",data.rollouts,["promoted","completed"],["rolled_back","canary"]);
+  bars("incidents",data.incidents,["recovered","closed"],["open","contained"]);
+  bars("circuits",data.circuits,["closed"],["open","half_open"]);
   $("snapshot").hidden=!data.can_snapshot;
   rows("projections",data.projection_counts);
   $("dashboard").hidden=false;$("auth").hidden=true;$("actions").hidden=false;
@@ -84,7 +87,7 @@ function disconnect(clear=true){
   $("token").value="";$("connection").classList.remove("connected");setText("connection","Not connected");
   for(const id of ["tenant","ledger","budget","memory","digest","snapshotDigest","snapshotSeq"]){setText(id,"—");}
   setText("snapshotNote","");
-  for(const id of ["tasks","trust","calls","approvals","knowledge","models","plans","projections"]){$(id).replaceChildren();}
+  for(const id of ["tasks","trust","calls","approvals","knowledge","models","plans","rollouts","incidents","circuits","projections"]){$(id).replaceChildren();}
   if(clear)error("");
 }
 $("login").addEventListener("submit",async e=>{

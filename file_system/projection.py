@@ -26,6 +26,11 @@ TABLES = {
     "capability_grants": ("tenant","grant_id","subject","claims","token_hash","state"),
     "improvement_runs": ("tenant","experiment_id","author","spec","spec_hash","state","reviewer","report","report_hash"),
     "repair_runs": ("tenant","repair_id","author","spec","spec_hash","state","reviewer"),
+    "rsi_rollouts": ("tenant","rollout_id","crew","generation","experiment_id","spec","spec_hash","state","author","expires_ns","reviewer","reason"),
+    "rsi_observations": ("tenant","rollout_id","task_id","fence","stage","claimed_ns"),
+    "healing_incidents": ("tenant","incident_id","kind","resource","fence","reason","state","evidence","evidence_hash","opened_ns","reviewer","resolution"),
+    "adapter_circuits": ("tenant","kind","adapter","state","failures","retry_ns","updated_ns","probe_id"),
+    "learning_bundles": ("tenant","bundle_id","direction","peer","content","bundle_hash","state","author","reviewer"),
 }
 KEYS = {"memory": ("tenant", "path", "version"), "trust": ("tenant", "subject"),
         "budgets": ("tenant", "subject"), "calls": ("tenant", "call_id"),
@@ -35,7 +40,7 @@ KEYS = {"memory": ("tenant", "path", "version"), "trust": ("tenant", "subject"),
         "agent_manifests": ("tenant","subject","version"),"tenant_enforcement": ("tenant",),
         "agent_holds": ("tenant","subject"),"task_reviews": ("tenant","task_id","fence"),
         "memory_proposals": ("tenant","proposal_id"),"federation_bundles": ("tenant","bundle_id","direction"),
-        "capability_grants": ("tenant","grant_id"), "improvement_runs": ("tenant","experiment_id"), "repair_runs": ("tenant","repair_id")}
+        "capability_grants": ("tenant","grant_id"), "improvement_runs": ("tenant","experiment_id"), "repair_runs": ("tenant","repair_id"), "rsi_rollouts": ("tenant","rollout_id"), "rsi_observations": ("tenant","rollout_id","task_id","fence"), "healing_incidents": ("tenant","incident_id"), "adapter_circuits": ("tenant","kind","adapter"), "learning_bundles": ("tenant","bundle_id","direction")}
 
 def install(db):
     db.executescript("""
