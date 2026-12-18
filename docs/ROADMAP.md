@@ -90,3 +90,12 @@ certificates, receipt inventory inspection and observational RSI diagnostics.
 Production deployment of independent witness/target domains, causal
 workload-level experimentation and calibrated operational remediation remain
 open. See [Phase 8](PHASE8.md).
+
+## Phase 9: improvement research and recovery evidence
+
+Implemented prospective shadow model scoring, isolated real-kernel recovery
+drills, reviewed historical recovery genomes, temporal knowledge difference
+analysis and evidence-directed research planning. No automatic research
+dispatch or model substitution. Production randomized experiments, calibrated
+forecasting, distributed infrastructure and unified PostgreSQL storage
+remain separate milestones. See [Phase 9](PHASE9.md).

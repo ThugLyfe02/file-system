@@ -131,6 +131,10 @@ class Forecast:
                                 **_predict(features,base,groups,len(history))})
             spec={"version":VERSION,"crew":crew,"cutoff":head,"created_ns":now,"due_ns":now+HORIZON,
                   "training_samples":len(history),"training_pins":pins,"members":members}
+            from .shadow_study import attach
+            shadow=attach(self.kernel,db,p,crew,batch_id,history,members)
+            if shadow is not None:
+                spec["shadow"]=shadow
             checksum=digest(spec)
             db.execute("INSERT INTO forecast_batches VALUES(?,?,?,?,?,?,'pending',NULL,NULL,NULL,NULL,?)",
                        (p.tenant,batch_id,crew,p.subject,canonical(spec),checksum,now+HORIZON))

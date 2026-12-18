@@ -32,6 +32,11 @@ TABLES = {
     "adapter_circuits": ("tenant","kind","adapter","state","failures","retry_ns","updated_ns","probe_id"),
     "learning_bundles": ("tenant","bundle_id","direction","peer","content","bundle_hash","state","author","reviewer"),
     "forecast_batches": ("tenant","batch_id","crew","author","spec","spec_hash","state","reviewer","report","report_hash","settled_seq","due_ns"),
+    "recovery_genomes": ("tenant","genome_id","author","spec","spec_hash","state","reviewer","reason"),
+    "research_portfolios": ("tenant","portfolio_id","author","spec","spec_hash","state","reviewer","reason"),
+    "recovery_drills": ("tenant","drill_id","author","spec","spec_hash","state","reviewer","report","report_hash"),
+    "shadow_studies": ("tenant","study_id","crew","author","spec","spec_hash","state","approver","evaluator","report","report_hash","expires_ns"),
+    "shadow_members": ("tenant","study_id","batch_id","ordinal"),
     "forecast_members": ("tenant","batch_id","task_id","fence"),
     "qualification_runs": ("tenant","qualification_id","experiment_id","author","spec","spec_hash","state","reviewer","report","report_hash","created_ns"),
     "effect_outbox": ("tenant","effect_id","subject","crew","task_id","task_fence","sink","key_id","spec","request_hash","manifest_hash","state","dispatch_fence","dispatcher","dispatch_until_ns","receipt","reason","deadline_ns"),
@@ -44,7 +49,7 @@ KEYS = {"memory": ("tenant", "path", "version"), "trust": ("tenant", "subject"),
         "agent_manifests": ("tenant","subject","version"),"tenant_enforcement": ("tenant",),
         "agent_holds": ("tenant","subject"),"task_reviews": ("tenant","task_id","fence"),
         "memory_proposals": ("tenant","proposal_id"),"federation_bundles": ("tenant","bundle_id","direction"),
-        "capability_grants": ("tenant","grant_id"), "improvement_runs": ("tenant","experiment_id"), "repair_runs": ("tenant","repair_id"), "rsi_rollouts": ("tenant","rollout_id"), "rsi_observations": ("tenant","rollout_id","task_id","fence"), "healing_incidents": ("tenant","incident_id"), "adapter_circuits": ("tenant","kind","adapter"), "learning_bundles": ("tenant","bundle_id","direction"), "effect_outbox": ("tenant","effect_id"),"qualification_runs": ("tenant","qualification_id"),"forecast_batches": ("tenant","batch_id"),"forecast_members": ("tenant","task_id","fence")}
+        "capability_grants": ("tenant","grant_id"), "improvement_runs": ("tenant","experiment_id"), "repair_runs": ("tenant","repair_id"), "rsi_rollouts": ("tenant","rollout_id"), "rsi_observations": ("tenant","rollout_id","task_id","fence"), "healing_incidents": ("tenant","incident_id"), "adapter_circuits": ("tenant","kind","adapter"), "learning_bundles": ("tenant","bundle_id","direction"), "effect_outbox": ("tenant","effect_id"),"qualification_runs": ("tenant","qualification_id"),"forecast_batches": ("tenant","batch_id"),"forecast_members": ("tenant","task_id","fence"),"shadow_studies": ("tenant","study_id"),"shadow_members": ("tenant","batch_id"),"recovery_drills": ("tenant","drill_id"),"research_portfolios": ("tenant","portfolio_id"),"recovery_genomes": ("tenant","genome_id")}
 
 def install(db):
     db.executescript("""

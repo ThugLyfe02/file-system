@@ -118,6 +118,21 @@ def application(kernel, identities, *, vault=None, capabilities=None, outbox=Non
     if outbox is not None:
         from .receipt_audit import inspect as inspect_receipts
         routes["/v1/effects/audit"]=lambda p,**kw:inspect_receipts(kernel,p,outbox.sink,**kw)
+    from .shadow_study import ShadowStudy
+    from .resilience_lab import RecoveryDrill
+    from .research_portfolio import ResearchPortfolio
+    from .recovery_genome import RecoveryGenome
+    from .temporal_intelligence import compare as temporal_compare
+    shadow=ShadowStudy(kernel)
+    drill=RecoveryDrill(kernel)
+    research=ResearchPortfolio(kernel)
+    genome=RecoveryGenome(kernel)
+    routes.update({"/v1/shadow/register":shadow.register,"/v1/shadow/approve":shadow.approve,
+                   "/v1/shadow/close":shadow.close,"/v1/shadow/status":shadow.status,
+                   "/v1/drills/register":drill.register,"/v1/drills/evaluate":drill.evaluate,"/v1/drills/status":drill.status,
+                   "/v1/research/propose":research.propose,"/v1/research/review":research.review,"/v1/research/status":research.status,
+                   "/v1/genome/propose":genome.propose,"/v1/genome/review":genome.review,"/v1/genome/status":genome.status,
+                   "/v1/knowledge/temporal-diff":lambda p,**kw:temporal_compare(kernel,p,**kw)})
     if vault is not None:
         routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
                        "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})

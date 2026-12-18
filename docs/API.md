@@ -93,3 +93,27 @@ All outputs are tenant scoped. Forecast scores and matched RSI reports are
 advisory; no automatic production policy change follows. Quorum signing,
 certificate validation and reconstruction are offline Python APIs only.
 See [Phase 8](PHASE8.md).
+
+## Phase 9: prospective research and recovery fitness
+
+| POST path | Arguments | Roles |
+|---|---|---|
+| /v1/shadow/register | study_id, crew, optional cohorts, min_samples, ttl_seconds | admin, orchestrator |
+| /v1/shadow/approve | study_id, spec_hash | independent admin, reviewer |
+| /v1/shadow/close | study_id, spec_hash, reason | separate evaluator admin, reviewer |
+| /v1/shadow/status | study_id | admin, reviewer, orchestrator |
+| /v1/drills/register | drill_id, optional variants | admin, orchestrator |
+| /v1/drills/evaluate | drill_id, spec_hash, reason | independent admin, reviewer |
+| /v1/drills/status | drill_id | admin, reviewer, orchestrator |
+| /v1/genome/propose | genome_id, crew, attempt, drill_id | admin, orchestrator |
+| /v1/genome/review | genome_id, spec_hash, accept, reason | independent admin, reviewer |
+| /v1/genome/status | genome_id | admin, reviewer, orchestrator |
+| /v1/knowledge/temporal-diff | paths, before, after, optional limit | admin, reviewer, orchestrator |
+| /v1/research/propose | portfolio_id, crews, budget, costs, optional crew_limits | admin, orchestrator |
+| /v1/research/review | portfolio_id, spec_hash, accept, reason | independent admin, reviewer |
+| /v1/research/status | portfolio_id | admin, reviewer, orchestrator |
+
+Shadow cohorts attach automatically during forecast capture while a study is
+active. Existing RSI start takes optional drill_id, pinning separate qualified
+recovery evidence. No recommendation or endorsement automatically dispatches
+work or changes an operator's authority. See [Phase 9](PHASE9.md).

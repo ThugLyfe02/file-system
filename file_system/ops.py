@@ -23,6 +23,10 @@ def summary(kernel,p):
         effects=Counter(row["state"] for row in db.execute("SELECT state FROM effect_outbox WHERE tenant=?",(tenant,)))
         qualification=Counter(row["state"] for row in db.execute("SELECT state FROM qualification_runs WHERE tenant=?",(tenant,)))
         forecasts=Counter(row["state"] for row in db.execute("SELECT state FROM forecast_batches WHERE tenant=?",(tenant,)))
+        shadow=Counter(row["state"] for row in db.execute("SELECT state FROM shadow_studies WHERE tenant=?",(tenant,)))
+        drills=Counter(row["state"] for row in db.execute("SELECT state FROM recovery_drills WHERE tenant=?",(tenant,)))
+        research=Counter(row["state"] for row in db.execute("SELECT state FROM research_portfolios WHERE tenant=?",(tenant,)))
+        genomes=Counter(row["state"] for row in db.execute("SELECT state FROM recovery_genomes WHERE tenant=?",(tenant,)))
         trust=Counter()
         stale=0
         for row in db.execute("SELECT level,updated_ns FROM trust WHERE tenant=?",(tenant,)):
@@ -36,4 +40,4 @@ def summary(kernel,p):
         return {"tenant":tenant,"ledger":head,"projection_counts":projections,"tasks":dict(tasks),
                 "calls":dict(calls),"approvals":dict(approvals),"trust_levels":dict(trust),
                 "stale_assessments":stale,"budget_remaining":remaining,"current_memory":memory,
-                "models":dict(models),"plans":dict(plans),"improvements":dict(improvements),"repairs":dict(repairs),"holds":dict(holds),"rollouts":dict(rollouts),"incidents":dict(incidents),"circuits":dict(circuits),"effects":dict(effects),"qualification":dict(qualification),"forecasts":dict(forecasts),"can_snapshot":p.role in {"admin","reviewer"}}
+                "models":dict(models),"plans":dict(plans),"improvements":dict(improvements),"repairs":dict(repairs),"holds":dict(holds),"rollouts":dict(rollouts),"incidents":dict(incidents),"circuits":dict(circuits),"effects":dict(effects),"qualification":dict(qualification),"forecasts":dict(forecasts),"shadow_studies":dict(shadow),"recovery_drills":dict(drills),"research_portfolios":dict(research),"recovery_genomes":dict(genomes),"can_snapshot":p.role in {"admin","reviewer"}}

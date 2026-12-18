@@ -162,3 +162,12 @@ See [Phase 7](docs/PHASE7.md) for protocols, failure windows and limitations.
 - Independent effect receipt inventory audit and factual RSI matching with missing-outcome bounds.
 
 See [Phase 8](docs/PHASE8.md) for the measurement and deployment boundaries.
+
+### Phase 9 — evidence-directed recursive improvement
+
+- Prospective champion/challenger reliability model research.
+- Hermetic actual-kernel recovery fitness drills and reviewed recovery genomes.
+- Historical knowledge transition and plan evidence invalidation analysis.
+- Evidence-directed research portfolio with independent exact-plan review.
+
+See [Phase 9](docs/PHASE9.md) for protocols, qualification and boundaries.

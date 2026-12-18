@@ -169,3 +169,27 @@ CREATE TABLE IF NOT EXISTS forecast_members(
  tenant TEXT NOT NULL,batch_id TEXT NOT NULL,task_id TEXT NOT NULL,fence INTEGER NOT NULL,
  PRIMARY KEY(tenant,task_id,fence),FOREIGN KEY(tenant,batch_id) REFERENCES forecast_batches(tenant,batch_id)
 );
+CREATE TABLE IF NOT EXISTS shadow_studies(
+ tenant TEXT NOT NULL,study_id TEXT NOT NULL,crew TEXT NOT NULL,author TEXT NOT NULL,
+ spec TEXT NOT NULL,spec_hash TEXT NOT NULL,state TEXT NOT NULL,approver TEXT,evaluator TEXT,
+ report TEXT,report_hash TEXT,expires_ns INTEGER NOT NULL,PRIMARY KEY(tenant,study_id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS shadow_one_open ON shadow_studies(tenant,crew) WHERE state IN ('registered','active');
+CREATE TABLE IF NOT EXISTS shadow_members(
+ tenant TEXT NOT NULL,study_id TEXT NOT NULL,batch_id TEXT NOT NULL,ordinal INTEGER NOT NULL,
+ PRIMARY KEY(tenant,batch_id),UNIQUE(tenant,study_id,ordinal),
+ FOREIGN KEY(tenant,study_id) REFERENCES shadow_studies(tenant,study_id),
+ FOREIGN KEY(tenant,batch_id) REFERENCES forecast_batches(tenant,batch_id) DEFERRABLE INITIALLY DEFERRED
+);
+CREATE TABLE IF NOT EXISTS recovery_drills(
+ tenant TEXT NOT NULL,drill_id TEXT NOT NULL,author TEXT NOT NULL,spec TEXT NOT NULL,spec_hash TEXT NOT NULL,
+ state TEXT NOT NULL,reviewer TEXT,report TEXT,report_hash TEXT,PRIMARY KEY(tenant,drill_id)
+);
+CREATE TABLE IF NOT EXISTS research_portfolios(
+ tenant TEXT NOT NULL,portfolio_id TEXT NOT NULL,author TEXT NOT NULL,spec TEXT NOT NULL,spec_hash TEXT NOT NULL,
+ state TEXT NOT NULL,reviewer TEXT,reason TEXT,PRIMARY KEY(tenant,portfolio_id)
+);
+CREATE TABLE IF NOT EXISTS recovery_genomes(
+ tenant TEXT NOT NULL,genome_id TEXT NOT NULL,author TEXT NOT NULL,spec TEXT NOT NULL,spec_hash TEXT NOT NULL,
+ state TEXT NOT NULL,reviewer TEXT,reason TEXT,PRIMARY KEY(tenant,genome_id)
+);
