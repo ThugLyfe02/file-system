@@ -160,6 +160,20 @@ def application(kernel, identities, *, vault=None, capabilities=None, outbox=Non
                    "/v1/knowledge/maintenance-status":maintenance.status,
                    "/v1/fitness/attribution":lambda p,**kw:fitness_attribution(kernel,p,**kw),
                    "/v1/drills/cadence-compare":recovery_cadence})
+    from .intelligence_debt import inspect as debt_inspect, compare as debt_compare, triage as debt_triage
+    from .learning_yield import analyze as learning_yield
+    from .generation_persistence import analyze as generation_persistence
+    from .evidence_archive import measure as archive_measure
+    from .historical_replay import analyze as historical_replay
+    from .recovery_tournament import compare as recovery_tournament
+    routes.update({"/v1/debt/inspect":lambda p,**kw:debt_inspect(kernel,p,**kw),
+                   "/v1/debt/compare":lambda p,**kw:debt_compare(kernel,p,**kw),
+                   "/v1/debt/triage":lambda p,**kw:debt_triage(kernel,p,**kw),
+                   "/v1/fitness/learning-yield":lambda p,**kw:learning_yield(kernel,p,**kw),
+                   "/v1/rsi/persistence":lambda p,**kw:generation_persistence(kernel,p,**kw),
+                   "/v1/evidence/archive-measure":lambda p,**kw:archive_measure(kernel,p,**kw),
+                   "/v1/fitness/historical-replay":lambda p,**kw:historical_replay(kernel,p,**kw),
+                   "/v1/drills/recovery-tournament":recovery_tournament})
     if vault is not None:
         routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
                        "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})

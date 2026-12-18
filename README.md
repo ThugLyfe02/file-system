@@ -191,3 +191,16 @@ See [Phase 10](docs/PHASE10.md) for the evidence protocol and limitations.
 - Repeatable local capture overhead benchmark.
 
 See [Phase 11](docs/PHASE11.md) for protocols and limitations.
+
+### Phase 12 — institutional intelligence accounting
+
+- Historical intelligence debt inventories, transition analysis and budgeted investigation triage.
+- Prior-reviewed exact revision reuse associations on fixed fitness cohorts.
+- Cross-generation profile-standardized RSI persistence.
+- Bounded replay of complete historical workloads using fixed observed outcomes.
+- Local dictionary-compressed sealed evidence archive with exact inert replay verification.
+
+See [Phase 12](docs/PHASE12.md) for protocols and engineering boundaries.
+
+Phase 12 also includes a finite Pareto tournament over synthetic recovery
+cadences (no live settings are changed).

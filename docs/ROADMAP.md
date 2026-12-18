@@ -118,3 +118,12 @@ watchdog cadence testing and a local decision-capture overhead benchmark.
 Next: representative external workload studies, independent recovery target
 domains, scalable verified analytics and storage compaction, evaluated
 with explicit coverage and performance gates. See [Phase 11](PHASE11.md).
+
+## Phase 12: institutional intelligence accounting
+
+Implemented stable sealed intelligence debt transitions and investigation
+allocation, prior-reviewed exact revision reuse analytics, common-profile
+cross-generation persistence, fixed-outcome historical workload replay and a
+bounded local dictionary archive codec with inert verification. Production
+retention and encrypted archival workflows, tail-latency scaling and causal
+workload studies remain separate milestones. See [Phase 12](PHASE12.md).

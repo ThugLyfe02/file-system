@@ -152,3 +152,23 @@ not substitute for deployment approvals. See [Phase 10](PHASE10.md).
 
 All reports are advisory; no operational policy mutation is authorized by them.
 See [Phase 11](PHASE11.md).
+
+## Phase 12 — Intelligence accounting
+
+| Endpoint | Body fields | Roles |
+|---|---|---|
+| /v1/debt/inspect | optional through, crew, limit | admin, reviewer, orchestrator |
+| /v1/debt/compare | before, after, optional crew, limit | admin, reviewer, orchestrator |
+| /v1/debt/triage | costs (debt-kind-to-effort map), budget, optional crew, through, limit | admin, reviewer, orchestrator |
+| /v1/fitness/learning-yield | study_id, optional min_per_profile | admin, reviewer, orchestrator |
+| /v1/rsi/persistence | crew, optional generations, min_per_profile | admin, reviewer, orchestrator |
+| /v1/fitness/historical-replay | study_id, optional cohort, capacity_slots, budget, baseline, candidate | admin, reviewer, orchestrator |
+| /v1/evidence/archive-measure | optional through | admin |
+
+Only local pack/verify functions expose archive bytes to authorized callers.
+No endpoint authorizes repairs, execution, deployment or live restoration.
+See [Phase 12](PHASE12.md).
+
+| Endpoint | Body fields | Roles |
+|---|---|---|
+| /v1/drills/recovery-tournament | cadences, optional max_worst_delay_seconds, max_total_sweeps | admin, reviewer, orchestrator |
