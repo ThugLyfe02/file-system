@@ -193,3 +193,13 @@ CREATE TABLE IF NOT EXISTS recovery_genomes(
  tenant TEXT NOT NULL,genome_id TEXT NOT NULL,author TEXT NOT NULL,spec TEXT NOT NULL,spec_hash TEXT NOT NULL,
  state TEXT NOT NULL,reviewer TEXT,reason TEXT,PRIMARY KEY(tenant,genome_id)
 );
+CREATE TABLE IF NOT EXISTS lineage_reviews(
+ tenant TEXT NOT NULL,review_id TEXT NOT NULL,rollout_id TEXT NOT NULL,author TEXT NOT NULL,spec TEXT NOT NULL,
+ spec_hash TEXT NOT NULL,state TEXT NOT NULL,reviewer TEXT,report TEXT,report_hash TEXT,
+ PRIMARY KEY(tenant,review_id),UNIQUE(tenant,rollout_id)
+);
+CREATE TABLE IF NOT EXISTS fitness_studies(
+ tenant TEXT NOT NULL, study_id TEXT NOT NULL, crew TEXT NOT NULL, author TEXT NOT NULL,
+ spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL, reviewer TEXT,
+ report TEXT, report_hash TEXT, PRIMARY KEY(tenant,study_id)
+);

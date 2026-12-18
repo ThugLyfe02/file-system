@@ -85,6 +85,8 @@ def claim(kernel, p, lease_seconds):
                 kernel._event(db,p,"task.blocked",{"task_id":row["task_id"],"reason":"plan_evidence_stale"})
                 continue
             fence = row["fence"]+1
+            from .decision_regret import capture
+            capture(kernel,db,p,row,fence,rollout if row["task_id"] in exposed else None)
             lease = now+lease_seconds*10**9
             db.execute("UPDATE tasks SET state='running', owner=?, fence=?, lease_ns=?,attempts=attempts+1 WHERE tenant=? AND task_id=?",
                        (p.subject, fence, lease, p.tenant, row["task_id"]))

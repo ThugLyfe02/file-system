@@ -171,3 +171,13 @@ See [Phase 8](docs/PHASE8.md) for the measurement and deployment boundaries.
 - Evidence-directed research portfolio with independent exact-plan review.
 
 See [Phase 9](docs/PHASE9.md) for protocols, qualification and boundaries.
+
+### Phase 10 — immutable institutional learning
+
+- Sealed RSI generation ancestry and independent retrospective successor evidence.
+- Real claim-time decision opportunities with rational priority gaps and factual outcomes.
+- Censor-aware trusted-revision lifetime and advisory review cadence.
+- Prospective architecture fitness windows with exact no-regression comparisons.
+- Evidence-directed research diagnostics with explicit abstention.
+
+See [Phase 10](docs/PHASE10.md) for the evidence protocol and limitations.

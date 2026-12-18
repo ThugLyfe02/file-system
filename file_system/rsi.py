@@ -211,7 +211,7 @@ class RSI:
     def __init__(self,kernel):
         self.kernel=kernel
 
-    def start(self,p,rollout_id,experiment_id,crew,*,canary_claims=3,promoted_claims=20,max_pending=1,ttl_seconds=3600,predecessor=None,qualification_id=None,drill_id=None):
+    def start(self,p,rollout_id,experiment_id,crew,*,canary_claims=3,promoted_claims=20,max_pending=1,ttl_seconds=3600,predecessor=None,qualification_id=None,drill_id=None,lineage_review_id=None):
         require(p,"admin")
         identifier(rollout_id)
         identifier(experiment_id)
@@ -243,15 +243,17 @@ class RSI:
             from .resilience_lab import release_evidence as drill_evidence
             drill=drill_evidence(self.kernel,db,p,drill_id)
             baseline=_baseline(self.kernel,db,p,crew)
+            from .lineage import release_evidence as lineage_evidence
+            lineage=lineage_evidence(self.kernel,db,p,previous,lineage_review_id,baseline)
             predecessor_evidence=None
             if previous:
                 previous_spec=_spec(previous)
                 if baseline["observations"][0]["evidence_digest"]==previous_spec["baseline"]["observations"][0]["evidence_digest"]:
                     raise Conflict("recursive generation requires new baseline outcome evidence")
-                predecessor_evidence=digest({"spec":previous["spec_hash"],"state":previous["state"],
+                predecessor_evidence=lineage["terminal_digest"] if lineage else digest({"spec":previous["spec_hash"],"state":previous["state"],
                                              "observations":_observe(self.kernel,db,p,previous)})
             spec={"experiment_id":experiment_id,"experiment_digest":exp["spec_hash"],"report_digest":exp["report_hash"],
-                  "baseline":baseline,"candidate":"density","qualification":qualification,"recovery_drill":drill,"canary_claims":canary_claims,
+                  "baseline":baseline,"candidate":"density","qualification":qualification,"recovery_drill":drill,"lineage_review":lineage,"canary_claims":canary_claims,
                   "promoted_claims":promoted_claims,"max_pending":max_pending,"predecessor":predecessor,"predecessor_evidence":predecessor_evidence}
             checksum=digest(spec)
             now=self.kernel.clock()

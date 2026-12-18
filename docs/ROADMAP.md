@@ -99,3 +99,13 @@ analysis and evidence-directed research planning. No automatic research
 dispatch or model substitution. Production randomized experiments, calibrated
 forecasting, distributed infrastructure and unified PostgreSQL storage
 remain separate milestones. See [Phase 9](PHASE9.md).
+
+## Phase 10: accumulated evidence and architecture fitness
+
+Implemented terminal RSI lineage, optional independently reviewed successor
+gate, claim-time opportunity accounting, revision survival and prospective
+architecture fitness with read-only research diagnostics. Next, benchmark
+capture overhead, develop workload-matched controlled studies, validate
+calibration on external representative workloads and evaluate retention
+strategies with authenticated historical archives. These are not complete
+production milestones. See [Phase 10](PHASE10.md).

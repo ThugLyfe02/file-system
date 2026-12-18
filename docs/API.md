@@ -117,3 +117,23 @@ Shadow cohorts attach automatically during forecast capture while a study is
 active. Existing RSI start takes optional drill_id, pinning separate qualified
 recovery evidence. No recommendation or endorsement automatically dispatches
 work or changes an operator's authority. See [Phase 9](PHASE9.md).
+
+## Phase 10 — Institutional learning
+
+| Endpoint | Body fields | Roles |
+|---|---|---|
+| /v1/lineage/history | crew | admin, reviewer, orchestrator |
+| /v1/lineage/propose | review_id, rollout_id | admin, orchestrator |
+| /v1/lineage/review | review_id, spec_hash, accept, reason | independent admin, reviewer |
+| /v1/lineage/status | review_id | admin, reviewer, orchestrator |
+| /v1/decision/opportunity | task_id, optional fence | admin, reviewer, orchestrator |
+| /v1/decision/opportunity-cohort | crew, optional max_claims | admin, reviewer, orchestrator |
+| /v1/knowledge/survival | paths, optional through | admin, reviewer, orchestrator |
+| /v1/fitness/register | study_id, crew, hypothesis, optional duration_seconds, min_claims | admin, orchestrator |
+| /v1/fitness/evaluate | study_id, spec_hash | independent admin, reviewer |
+| /v1/fitness/status | study_id | admin, reviewer, orchestrator |
+| /v1/research/diagnostics | crew, optional history_size | admin, reviewer, orchestrator |
+
+RSI start accepts optional lineage_review_id for a reviewed immediate predecessor
+with fresh post-terminal baseline attempts. Reports are evidence only and do
+not substitute for deployment approvals. See [Phase 10](PHASE10.md).

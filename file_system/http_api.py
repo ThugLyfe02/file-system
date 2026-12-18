@@ -133,6 +133,21 @@ def application(kernel, identities, *, vault=None, capabilities=None, outbox=Non
                    "/v1/research/propose":research.propose,"/v1/research/review":research.review,"/v1/research/status":research.status,
                    "/v1/genome/propose":genome.propose,"/v1/genome/review":genome.review,"/v1/genome/status":genome.status,
                    "/v1/knowledge/temporal-diff":lambda p,**kw:temporal_compare(kernel,p,**kw)})
+    from .lineage import Lineage
+    from .fitness import Fitness
+    from .research_diagnostics import diagnose
+    from .decision_regret import analyze as regret_analyze, cohort as regret_cohort
+    from .knowledge_survival import inspect as survival_inspect
+    lineage=Lineage(kernel)
+    fitness=Fitness(kernel)
+    routes.update({"/v1/lineage/history":lineage.history,"/v1/lineage/propose":lineage.propose,
+                   "/v1/lineage/review":lineage.review,"/v1/lineage/status":lineage.status,
+                   "/v1/decision/opportunity":lambda p,**kw:regret_analyze(kernel,p,**kw),
+                   "/v1/decision/opportunity-cohort":lambda p,**kw:regret_cohort(kernel,p,**kw),
+                   "/v1/knowledge/survival":lambda p,**kw:survival_inspect(kernel,p,**kw),
+                   "/v1/fitness/register":fitness.register,"/v1/fitness/evaluate":fitness.evaluate,
+                   "/v1/fitness/status":fitness.status,
+                   "/v1/research/diagnostics":lambda p,**kw:diagnose(kernel,p,**kw)})
     if vault is not None:
         routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
                        "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})
