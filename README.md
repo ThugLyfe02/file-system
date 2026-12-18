@@ -181,3 +181,13 @@ See [Phase 9](docs/PHASE9.md) for protocols, qualification and boundaries.
 - Evidence-directed research diagnostics with explicit abstention.
 
 See [Phase 10](docs/PHASE10.md) for the evidence protocol and limitations.
+
+### Phase 11 — institutional resilience and evidence economics
+
+- Complete historical incident cohorts with independently verified recovery latency.
+- Exact budgeted knowledge review portfolios with unique affected-task coverage.
+- Workload-profile standardization of prospectively registered fitness comparisons.
+- Paired real-kernel synthetic watchdog-cadence research.
+- Repeatable local capture overhead benchmark.
+
+See [Phase 11](docs/PHASE11.md) for protocols and limitations.

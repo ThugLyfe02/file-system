@@ -203,3 +203,8 @@ CREATE TABLE IF NOT EXISTS fitness_studies(
  spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL, reviewer TEXT,
  report TEXT, report_hash TEXT, PRIMARY KEY(tenant,study_id)
 );
+CREATE TABLE IF NOT EXISTS maintenance_portfolios(
+ tenant TEXT NOT NULL, portfolio_id TEXT NOT NULL, author TEXT NOT NULL,
+ spec TEXT NOT NULL, spec_hash TEXT NOT NULL, state TEXT NOT NULL,
+ reviewer TEXT, reason TEXT, PRIMARY KEY(tenant,portfolio_id)
+);

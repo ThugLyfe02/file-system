@@ -137,3 +137,18 @@ work or changes an operator's authority. See [Phase 9](PHASE9.md).
 RSI start accepts optional lineage_review_id for a reviewed immediate predecessor
 with fresh post-terminal baseline attempts. Reports are evidence only and do
 not substitute for deployment approvals. See [Phase 10](PHASE10.md).
+
+## Phase 11 — Evidence-directed resilience
+
+| Endpoint | Body fields | Roles |
+|---|---|---|
+| /v1/healing/experience | optional crew, through, horizon_seconds, limit | admin, reviewer, orchestrator |
+| /v1/knowledge/maintenance-preview | costs (path-to-cost map), budget, optional through | admin, reviewer, orchestrator |
+| /v1/knowledge/maintenance-propose | portfolio_id, costs, budget | admin, orchestrator |
+| /v1/knowledge/maintenance-review | portfolio_id, spec_hash, accept, reason | independent admin, reviewer |
+| /v1/knowledge/maintenance-status | portfolio_id | admin, reviewer, orchestrator |
+| /v1/fitness/attribution | study_id, optional min_per_profile | admin, reviewer, orchestrator |
+| /v1/drills/cadence-compare | baseline_seconds, candidate_seconds | admin, reviewer, orchestrator |
+
+All reports are advisory; no operational policy mutation is authorized by them.
+See [Phase 11](PHASE11.md).

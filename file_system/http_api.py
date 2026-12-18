@@ -148,6 +148,18 @@ def application(kernel, identities, *, vault=None, capabilities=None, outbox=Non
                    "/v1/fitness/register":fitness.register,"/v1/fitness/evaluate":fitness.evaluate,
                    "/v1/fitness/status":fitness.status,
                    "/v1/research/diagnostics":lambda p,**kw:diagnose(kernel,p,**kw)})
+    from .maintenance import Maintenance, preview as maintenance_preview
+    from .incident_experience import inspect as incident_experience
+    from .fitness_attribution import analyze as fitness_attribution
+    from .recovery_cadence import compare as recovery_cadence
+    maintenance=Maintenance(kernel)
+    routes.update({"/v1/healing/experience":lambda p,**kw:incident_experience(kernel,p,**kw),
+                   "/v1/knowledge/maintenance-preview":lambda p,**kw:maintenance_preview(kernel,p,**kw),
+                   "/v1/knowledge/maintenance-propose":maintenance.propose,
+                   "/v1/knowledge/maintenance-review":maintenance.review,
+                   "/v1/knowledge/maintenance-status":maintenance.status,
+                   "/v1/fitness/attribution":lambda p,**kw:fitness_attribution(kernel,p,**kw),
+                   "/v1/drills/cadence-compare":recovery_cadence})
     if vault is not None:
         routes.update({"/v1/artifacts/put":vault.put,"/v1/artifacts/read":vault.read,
                        "/v1/artifacts/promote":vault.promote,"/v1/artifacts/metrics":vault.metrics})

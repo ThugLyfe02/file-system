@@ -19,7 +19,8 @@ def capture(kernel, db, p, selected, fence, rollout):
     from .rsi import _plan_step
     from .workflow import validate_task_evidence
 
-    if selected["attempts"] or _plan_step(db, p, selected) is None:
+    cache = {}
+    if selected["attempts"] or _plan_step(db, p, selected, cache=cache) is None:
         return
     rows = db.execute(
         "SELECT * FROM tasks WHERE tenant=? AND crew=? AND state='queued' ORDER BY task_id LIMIT ?",
@@ -37,7 +38,7 @@ def capture(kernel, db, p, selected, fence, rollout):
         for row in rows:
             if row["attempts"]:
                 continue
-            step = _plan_step(db, p, row)
+            step = _plan_step(db, p, row, cache=cache)
             if step is None:
                 continue
             states = [

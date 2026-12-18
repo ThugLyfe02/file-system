@@ -38,26 +38,40 @@ def _experiment(db,p,experiment_id):
         raise Conflict("only FIFO-to-density scheduler adaptation is implemented")
     return row,spec,report
 
-def _plan_step(db,p,row):
-    """Use exact independently approved plan metadata, never worker-supplied priority."""
+def _plan_step(db,p,row,*,cache=None):
+    """Use independently approved metadata; optional cache is transaction-local.
+
+    Each plan is parsed and hash-verified once per scan, but every materialized
+    task is still checked against its own reviewed payload.
+    """
     payload=json.loads(row["payload"])
     if not isinstance(payload,dict) or not isinstance(payload.get("plan_id"),str):
         return None
-    plan=db.execute("SELECT * FROM plan_runs WHERE tenant=? AND plan_id=? AND state='committed'",
-                    (p.tenant,payload["plan_id"])).fetchone()
-    if not plan:
+    key=(p.tenant,payload["plan_id"])
+    if cache is not None and key in cache:
+        steps=cache[key]
+    else:
+        plan=db.execute("SELECT * FROM plan_runs WHERE tenant=? AND plan_id=? AND state='committed'",key).fetchone()
+        steps={}
+        if plan:
+            spec=json.loads(plan["spec"])
+            if digest(spec)!=plan["spec_hash"]:
+                raise IntegrityError("plan digest mismatch")
+            for step in spec["steps"]:
+                step_key=(step["task_id"],step["crew"])
+                if step_key in steps:
+                    raise IntegrityError("duplicate committed task step")
+                steps[step_key]=step
+        if cache is not None:
+            cache[key]=steps
+    step=steps.get((row["task_id"],row["crew"]))
+    if step is None:
         return None
-    spec=json.loads(plan["spec"])
-    if digest(spec)!=plan["spec_hash"]:
-        raise IntegrityError("plan digest mismatch")
-    for step in spec["steps"]:
-        if step["task_id"]==row["task_id"] and step["crew"]==row["crew"]:
-            expected={"objective":step["objective"],"evidence":step["evidence"],"risk":step["risk"],
-                      "plan_id":payload["plan_id"],"planned_units":step["units"]}
-            if expected!=payload:
-                raise IntegrityError("materialized task differs from reviewed plan")
-            return step
-    return None
+    expected={"objective":step["objective"],"evidence":step["evidence"],"risk":step["risk"],
+              "plan_id":payload["plan_id"],"planned_units":step["units"]}
+    if expected!=payload:
+        raise IntegrityError("materialized task differs from reviewed plan")
+    return step
 
 def _review_metrics(db,p,row):
     review=db.execute("SELECT * FROM task_reviews WHERE tenant=? AND task_id=? AND fence=?",
@@ -188,10 +202,11 @@ def order_candidates(kernel,db,p,rows):
         return rows,None,set()
     options=[]
     positions=[]
+    cache={}
     for index,task in enumerate(rows):
         if task["state"]!="queued" or task["attempts"]!=0:
             continue
-        step=_plan_step(db,p,task)
+        step=_plan_step(db,p,task,cache=cache)
         if step:
             positions.append(index)
             options.append((task,step))

@@ -109,3 +109,12 @@ capture overhead, develop workload-matched controlled studies, validate
 calibration on external representative workloads and evaluate retention
 strategies with authenticated historical archives. These are not complete
 production milestones. See [Phase 10](PHASE10.md).
+
+## Phase 11: institutional resilience
+
+Implemented sealed incident recovery cohorts, budgeted dependency-aware
+maintenance, observed profile-standardized fitness analysis, paired synthetic
+watchdog cadence testing and a local decision-capture overhead benchmark.
+Next: representative external workload studies, independent recovery target
+domains, scalable verified analytics and storage compaction, evaluated
+with explicit coverage and performance gates. See [Phase 11](PHASE11.md).
